@@ -50,7 +50,7 @@ In **Authentication → Providers → Email**, set the minimum password length t
 > Supabase's built-in email sender only sends a few messages per hour. That's fine for testing. Before real clients sign up, connect a custom SMTP sender under **Authentication → Emails → SMTP Settings**. Resend is planned for Stage 5.
 
 ### 3. Connect the site to Supabase
-In Supabase, open **Project Settings → API** and copy the **Project URL** and the **anon / publishable** key. Then in the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables** and add:
+✅ Done. The live project (`zhnmujraepdlkaqiavmn`) URL and publishable key are set in `.github/workflows/deploy.yml`. Both are public by design. To point at a different project, edit them there, or override them with repo variables under **Settings → Secrets and variables → Actions → Variables**:
 
 | Variable | Value |
 |---|---|

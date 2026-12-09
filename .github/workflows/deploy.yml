@@ -3,11 +3,12 @@
 #
 # One-time setup (Settings in the GitHub repo):
 #   Pages → Build and deployment → Source: "GitHub Actions"
-#   Secrets and variables → Actions → Variables:
-#     SUPABASE_URL        e.g. https://abcdefgh.supabase.co
-#     SUPABASE_ANON_KEY   the project's public "anon" key (safe to publish)
-#     ENABLE_GOOGLE_AUTH  optional, "true" to show Google sign-in
-#   Never add the service_role key here.
+#
+# Supabase connection: the project URL and publishable key below are PUBLIC by
+# design (row-level security protects the data). To override them, add repo
+# variables SUPABASE_URL / SUPABASE_ANON_KEY under Settings → Secrets and
+# variables → Actions → Variables. ENABLE_GOOGLE_AUTH="true" shows Google sign-in.
+# NEVER put the service_role / secret key here or anywhere in this repo.
 name: Deploy to GitHub Pages
 
 on:
@@ -49,8 +50,8 @@ jobs:
 
       - name: Build static site
         env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://zhnmujraepdlkaqiavmn.supabase.co' }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || 'sb_publishable_9Quh9U9rTOiLeZGDXSsQBg_oCO2tG8i' }}
           NEXT_PUBLIC_ENABLE_GOOGLE_AUTH: ${{ vars.ENABLE_GOOGLE_AUTH }}
           NEXT_PUBLIC_SITE_URL: https://jlyle.github.io/jumpymouse-resume
           NEXT_PUBLIC_BASE_PATH: /jumpymouse-resume
