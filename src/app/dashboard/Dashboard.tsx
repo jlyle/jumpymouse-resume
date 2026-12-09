@@ -12,7 +12,7 @@ import type { Order, Profile } from "@/lib/supabase/types";
 
 type OrderRow = Pick<
   Order,
-  "id" | "tier" | "status" | "amount_cents" | "veteran_discount_applied" | "created_at" | "linkedin_url"
+  "id" | "tier" | "status" | "amount_cents" | "veteran_discount_applied" | "created_at" | "linkedin_url" | "paid_at"
 >;
 
 export function Dashboard() {
@@ -35,7 +35,7 @@ function DashboardBody({ profile }: { profile: Profile }) {
     Promise.all([
       sb
         .from("orders")
-        .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url")
+        .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url, paid_at")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false }),
       sb.from("order_files").select("order_id, kind").eq("user_id", profile.id).in("kind", ["resume", "deliverable"]),
@@ -48,7 +48,8 @@ function DashboardBody({ profile }: { profile: Profile }) {
         if (mine.has(r.order_id)) u.set(r.order_id, (u.get(r.order_id) ?? 0) + 1);
       setUnread(u);
       setDelivered(new Set((f.data ?? []).filter((r) => r.kind === "deliverable").map((r) => r.order_id)));
-      setOrders(o.data ?? []);
+      // Checkouts that were abandoned or expired before payment aren't real orders.
+      setOrders((o.data ?? []).filter((r) => !(r.status === "cancelled" && !r.paid_at)));
       setWithResume(new Set((f.data ?? []).filter((r) => r.kind === "resume").map((r) => r.order_id)));
       setHasBackground(!!bg.data);
     });
@@ -77,15 +78,27 @@ function DashboardBody({ profile }: { profile: Profile }) {
       <p className="mt-1 text-muted">This is your private space. Only you and James can see it.</p>
 
       <section aria-labelledby="orders-h" className="mt-8 rounded-xl border border-line bg-paper p-6">
-        <h2 id="orders-h" className="text-lg font-semibold text-navy-900">
-          My packages
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="orders-h" className="text-lg font-semibold text-navy-900">
+            My packages
+          </h2>
+          {!!orders?.length && (
+            <Link href="/checkout/" className="text-sm font-medium text-navy-700 underline">
+              Buy another package
+            </Link>
+          )}
+        </div>
         {orders === null ? (
           <p className="mt-4 text-muted">Loading…</p>
         ) : !orders.length ? (
           <div className="mt-4 rounded-lg border border-dashed border-line p-6 text-center">
             <p className="text-muted">You haven&apos;t purchased a package yet.</p>
-            <p className="mt-1 text-sm text-muted">Package checkout opens soon.</p>
+            <Link
+              href="/checkout/"
+              className="mt-4 inline-block rounded-md bg-gold-500 px-5 py-2.5 font-medium text-navy-950 hover:bg-gold-100"
+            >
+              Choose a package
+            </Link>
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-line">
@@ -94,7 +107,7 @@ function DashboardBody({ profile }: { profile: Profile }) {
               return (
                 <li key={o.id}>
                   <Link
-                    href={`/order/?id=${o.id}`}
+                    href={o.status === "pending_payment" ? `/checkout/?tier=${o.tier}` : `/order/?id=${o.id}`}
                     className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-cream"
                   >
                     <div>
@@ -103,6 +116,11 @@ function DashboardBody({ profile }: { profile: Profile }) {
                         Ordered {shortDate(o.created_at)} · {usd(o.amount_cents)}
                         {o.veteran_discount_applied && " · Veteran 10% off"}
                       </p>
+                      {o.status === "pending_payment" && (
+                        <p className="mt-1 text-sm font-medium text-gold-600">
+                          Payment not completed — tap to finish checkout
+                        </p>
+                      )}
                       {(unread.get(o.id) ?? 0) > 0 && (
                         <p className="mt-1 text-sm font-semibold text-navy-800">
                           ✉ New message from James

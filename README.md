@@ -23,9 +23,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 |---|---|---|
 | 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ Done |
 | 2 | Client uploads, LinkedIn form, service background intake | ✅ Done |
-| 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ **Done** |
-| 4 | Stripe checkout (Edge Function), veteran 10% checkbox, no-refund acknowledgment | Next |
-| 5 | Cal.com consultation scheduling, email notifications | |
+| 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ Done |
+| 4 | Stripe checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ **Done** — needs [Stripe setup](docs/stripe-setup.md) |
+| 5 | Cal.com consultation scheduling, email notifications | Next |
 | 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | |
 
 ---
@@ -141,6 +141,31 @@ Log out and back in. An **Admin** link appears in the header.
 
 Email notifications for status changes and messages come in Stage 5.
 
+## What Stage 4 adds
+
+- **Checkout** (`/checkout/`):
+  - Pick a package, with "Best Value – Save $24" on the bundle.
+  - Tick "I am a US veteran or transitioning service member" to see 10% off right away.
+  - The "I understand all sales are final and non-refundable" box must be ticked before paying.
+  - Payment happens on Stripe's secure page.
+- **`create-checkout` Edge Function:**
+  1. Checks the caller's login.
+  2. Looks up the price in the database, so the browser can't change it.
+  3. Applies the veteran discount as a Stripe coupon, so receipts show it.
+  4. Creates an unpaid order with the no-refund timestamp.
+  5. Records the honor-system veteran flag.
+  6. Opens Stripe Checkout, which expires after 1 hour.
+- **`stripe-webhook` Edge Function:**
+  - Verifies Stripe's signature, then marks the order paid and moves it to *Awaiting Upload*. Retries are safe.
+  - Records the amount Stripe actually charged.
+  - Cancels checkouts that expired without payment.
+- **Payment confirmation page** (`/checkout/success/`): waits a few seconds for Stripe's confirmation, then sends the client to upload their resume.
+- **Dashboard:** "Choose a package" and "Buy another package" buttons. An unfinished checkout shows "Payment not completed — tap to finish", and abandoned checkouts are hidden.
+- **Admin:** stats and the order list count paid orders only. A "More filters" checkbox shows unfinished checkouts.
+- **Deploys:** `.github/workflows/deploy-functions.yml` type-checks, runs the 8 payment tests, and deploys both functions whenever they change.
+
+**One-time setup: see [docs/stripe-setup.md](docs/stripe-setup.md).**
+
 ### Static hosting notes for later stages
 - There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
 - GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
@@ -169,6 +194,7 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |
+| `cd supabase/functions && deno test --allow-env tests/` | Payment tests: prices, veteran discount, webhook retries and expiry, and Stripe signature checks. |
 | `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
 
 A running manual test checklist is kept in `docs/testing-checklist.md`.

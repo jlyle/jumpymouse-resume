@@ -38,7 +38,8 @@ function AdminBody({ me }: { me: Profile }) {
 
   if (!data) return <p className="py-16 text-center text-muted">Loading…</p>;
 
-  const active = data.orders.filter((o) => isOpenForInput(o.status) || o.status === "ready_for_review").length;
+  const paidOrders = data.orders.filter((o) => !!o.paid_at);
+  const active = paidOrders.filter((o) => isOpenForInput(o.status) || o.status === "ready_for_review").length;
   const unreadTotal = [...data.unreadByOrder.values()].reduce((a, b) => a + b, 0);
 
   return (
@@ -48,7 +49,7 @@ function AdminBody({ me }: { me: Profile }) {
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Clients" value={data.clients.length} />
-        <Stat label="Orders" value={data.orders.length} />
+        <Stat label="Paid orders" value={paidOrders.length} />
         <Stat label="Active orders" value={active} />
         <Stat label="Unread messages" value={unreadTotal} highlight={unreadTotal > 0} />
       </div>
@@ -88,11 +89,13 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
   const [branch, setBranch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [showUnpaid, setShowUnpaid] = useState(false);
 
   const emailById = useMemo(() => new Map(data.clients.map((c) => [c.id, c.email])), [data]);
   const vetById = useMemo(() => new Map(data.clients.map((c) => [c.id, c.is_veteran])), [data]);
 
-  const rows = data.orders.filter((o) => {
+  const base = showUnpaid ? data.orders : data.orders.filter((o) => !!o.paid_at);
+  const rows = base.filter((o) => {
     const needle = q.trim().toLowerCase();
     if (needle) {
       const hay = `${nameById.get(o.user_id) ?? ""} ${emailById.get(o.user_id) ?? ""}`.toLowerCase();
@@ -147,6 +150,10 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
               <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full rounded-md border border-line px-3 py-2" />
             </Filter>
           </div>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={showUnpaid} onChange={(e) => setShowUnpaid(e.target.checked)} className="h-4 w-4 accent-navy-700" />
+            Include unfinished checkouts (never paid)
+          </label>
         </details>
         {anyFilter && (
           <button
@@ -167,7 +174,7 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
       </div>
 
       <p className="mt-4 text-sm text-muted" aria-live="polite">
-        {rows.length} of {data.orders.length} orders
+        {rows.length} of {base.length} orders
       </p>
 
       <ul className="mt-2 space-y-3">
