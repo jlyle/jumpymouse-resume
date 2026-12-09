@@ -1,0 +1,226 @@
+-- =============================================================================
+-- Privacy / isolation tests for the Stage 1 schema.
+-- Runs inside a transaction and rolls back — safe to run against a local DB.
+--
+--   Local Supabase:  psql "$(supabase status -o env | grep DB_URL | cut -d= -f2- | tr -d '"')" -f supabase/tests/rls_isolation_test.sql
+--   Plain Postgres:  see supabase/tests/local_stub/run.sh
+--
+-- Any failure raises an exception and stops the script (ON_ERROR_STOP).
+-- =============================================================================
+\set ON_ERROR_STOP on
+\set QUIET on
+\o /dev/null
+begin;
+
+-- ---------- test helpers (invoker rights → respect current role) ----------
+create function pg_temp.expect_error(q text, label text) returns void
+language plpgsql as $$
+begin
+  begin
+    execute q;
+  exception when others then
+    raise notice 'PASS  %  (blocked: %)', label, sqlerrm;
+    return;
+  end;
+  raise exception 'FAIL  %  — statement was allowed: %', label, q;
+end $$;
+
+create function pg_temp.expect_ok(q text, label text) returns void
+language plpgsql as $$
+begin
+  execute q;
+  raise notice 'PASS  %', label;
+exception when others then
+  raise exception 'FAIL  %  — %', label, sqlerrm;
+end $$;
+
+create function pg_temp.expect_count(q text, expected bigint, label text) returns void
+language plpgsql as $$
+declare n bigint;
+begin
+  execute 'select count(*) from (' || q || ') t' into n;
+  if n <> expected then
+    raise exception 'FAIL  %  — expected %, got %', label, expected, n;
+  end if;
+  raise notice 'PASS  %  (% rows)', label, n;
+end $$;
+
+create function pg_temp.expect_rows(q text, expected bigint, label text) returns void
+language plpgsql as $$
+declare n bigint;
+begin
+  execute q;
+  get diagnostics n = row_count;
+  if n <> expected then
+    raise exception 'FAIL  %  — expected % rows affected, got %', label, expected, n;
+  end if;
+  raise notice 'PASS  %  (% rows affected)', label, n;
+end $$;
+
+create function pg_temp.act_as(uid uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
+end $$;
+
+-- ---------- fixtures (as superuser) ----------
+-- A = Alex (veteran client), B = Blake (civilian client), J = James (admin)
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'alex@example.com',  '{"full_name":"Alex Rivera"}'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'blake@example.com', '{"full_name":"Blake Chen"}'),
+  ('99999999-0000-0000-0000-000000000009', 'james@example.com', '{"full_name":"James Lyle"}');
+
+update public.profiles set is_admin = true where id = '99999999-0000-0000-0000-000000000009';
+
+insert into public.orders (id, user_id, tier, status, list_price_cents, discount_cents, amount_cents,
+                           veteran_discount_applied, no_refund_ack_at, paid_at) values
+  ('a0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'bundle', 'pending_payment',
+   12500, 1250, 11250, true, now(), now()),
+  ('b0000000-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000002', 'resume', 'pending_payment',
+   9900, 0, 9900, false, now(), now()),
+  ('c0000000-0000-0000-0000-00000000000c', 'aaaaaaaa-0000-0000-0000-000000000001', 'linkedin', 'pending_payment',
+   5000, 500, 4500, true, now(), null);   -- unpaid
+
+update public.orders set status = 'awaiting_upload' where paid_at is not null;
+
+insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+values ('b0000000-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000002', 'resume',
+        'bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/resume/blake.pdf',
+        'blake.pdf', 'application/pdf', 52000, 'bbbbbbbb-0000-0000-0000-000000000002');
+insert into storage.objects (bucket_id, name)
+values ('client-files', 'bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/resume/blake.pdf');
+
+insert into public.messages (order_id, sender_id, body)
+values ('b0000000-0000-0000-0000-00000000000b', 'bbbbbbbb-0000-0000-0000-000000000002', 'Hi James, private note from Blake');
+
+\echo
+\echo '=== Sanity: fixtures and math ==='
+select pg_temp.expect_count($$select 1 from public.profiles$$, 3, 'profiles auto-created for every sign-up');
+select pg_temp.expect_count($$select 1 from public.packages where price_cents in (9900,5000,12500)$$, 3, 'three tiers at $99 / $50 / $125');
+select pg_temp.expect_error($$insert into public.orders (user_id, tier, list_price_cents, discount_cents, amount_cents, no_refund_ack_at)
+  values ('aaaaaaaa-0000-0000-0000-000000000001','resume',9900,990,9000,now())$$, 'amount must equal price minus discount');
+select pg_temp.expect_error($$insert into public.orders (user_id, tier, list_price_cents, amount_cents)
+  values ('aaaaaaaa-0000-0000-0000-000000000001','resume',9900,9900)$$, 'no-refund acknowledgment is mandatory');
+select pg_temp.expect_error($$update public.orders set status = 'awaiting_upload' where id = 'c0000000-0000-0000-0000-00000000000c'$$,
+  'unpaid order cannot be unlocked');
+
+-- =============================================================================
+\echo
+\echo '=== Client A (Alex) cannot see or touch client B (Blake) ==='
+set local role authenticated;
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
+
+select pg_temp.expect_count($$select 1 from public.profiles$$, 1, 'A sees only own profile');
+select pg_temp.expect_count($$select 1 from public.orders where user_id = 'bbbbbbbb-0000-0000-0000-000000000002'$$, 0, 'A sees none of B''s orders');
+select pg_temp.expect_count($$select 1 from public.orders$$, 2, 'A sees own 2 orders');
+select pg_temp.expect_count($$select 1 from public.order_files$$, 0, 'A sees none of B''s file records');
+select pg_temp.expect_count($$select 1 from storage.objects$$, 0, 'A cannot list B''s stored files');
+select pg_temp.expect_count($$select 1 from public.messages$$, 0, 'A cannot read B''s messages');
+select pg_temp.expect_count($$select 1 from public.order_status_history where order_id = 'b0000000-0000-0000-0000-00000000000b'$$, 0, 'A cannot read B''s order history');
+select pg_temp.expect_rows($$update public.profiles set full_name = 'hacked' where id = 'bbbbbbbb-0000-0000-0000-000000000002'$$,
+  0, 'A cannot edit B''s profile');
+select pg_temp.expect_rows($$update public.orders set linkedin_url = 'https://www.linkedin.com/in/hacked' where id = 'b0000000-0000-0000-0000-00000000000b'$$,
+  0, 'A cannot edit B''s order');
+select pg_temp.expect_rows($$delete from public.order_files$$, 0, 'A cannot delete B''s files');
+select pg_temp.expect_error($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('b0000000-0000-0000-0000-00000000000b','aaaaaaaa-0000-0000-0000-000000000001','resume',
+  'aaaaaaaa-0000-0000-0000-000000000001/b0000000-0000-0000-0000-00000000000b/resume/x.pdf','x.pdf','application/pdf',100,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'A cannot attach a file to B''s order');
+select pg_temp.expect_error($$insert into storage.objects (bucket_id, name)
+  values ('client-files','bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/resume/evil.pdf')$$,
+  'A cannot upload into B''s storage folder');
+select pg_temp.expect_error($$insert into public.messages (order_id, sender_id, body)
+  values ('b0000000-0000-0000-0000-00000000000b','aaaaaaaa-0000-0000-0000-000000000001','hi')$$,
+  'A cannot post on B''s message thread');
+
+\echo
+\echo '=== Client A cannot escalate privileges or change money/status ==='
+select pg_temp.expect_error($$update public.profiles set is_admin = true where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'A cannot make self admin');
+select pg_temp.expect_error($$update public.profiles set is_veteran = true where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'A cannot flip veteran flag outside checkout');
+select pg_temp.expect_error($$update public.orders set amount_cents = 1, list_price_cents = 1 where id = 'a0000000-0000-0000-0000-00000000000a'$$, 'A cannot change the price');
+select pg_temp.expect_error($$update public.orders set status = 'complete' where id = 'a0000000-0000-0000-0000-00000000000a'$$, 'A cannot change order status');
+select pg_temp.expect_error($$update public.orders set paid_at = now() where id = 'c0000000-0000-0000-0000-00000000000c'$$, 'A cannot mark an order paid');
+select pg_temp.expect_error($$insert into public.orders (user_id, tier, list_price_cents, amount_cents, no_refund_ack_at, paid_at, status)
+  values ('aaaaaaaa-0000-0000-0000-000000000001','bundle',12500,12500,now(),now(),'awaiting_upload')$$, 'A cannot create a free order');
+select pg_temp.expect_error($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','deliverable',
+  'aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/deliverable/fake.pdf','fake.pdf','application/pdf',100,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'A cannot upload a "deliverable"');
+select pg_temp.expect_error($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('c0000000-0000-0000-0000-00000000000c','aaaaaaaa-0000-0000-0000-000000000001','resume',
+  'aaaaaaaa-0000-0000-0000-000000000001/c0000000-0000-0000-0000-00000000000c/resume/r.pdf','r.pdf','application/pdf',100,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'A cannot upload to an unpaid order');
+select pg_temp.expect_error($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','resume',
+  'aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/resume/big.pdf','big.pdf','application/pdf',20000000,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'files over 10 MB are rejected');
+select pg_temp.expect_error($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','resume',
+  'aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/resume/r.exe','r.exe','application/x-msdownload',100,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'only PDF and DOCX are accepted');
+select pg_temp.expect_error($$update public.orders set linkedin_url = 'https://evil.example.com/in/alex' where id = 'a0000000-0000-0000-0000-00000000000a'$$,
+  'LinkedIn URL must be a linkedin.com/in/ profile');
+
+reset role;
+\echo
+\echo '=== Required-inputs gate (even the admin cannot skip it) ==='
+set local role authenticated;
+select pg_temp.act_as('99999999-0000-0000-0000-000000000009');
+select pg_temp.expect_error($$update public.orders set status = 'consultation_scheduled' where id = 'a0000000-0000-0000-0000-00000000000a'$$,
+  'bundle order blocked until resume + LinkedIn URL are in');
+reset role;
+
+\echo
+\echo '=== Client A can do the things a client should do ==='
+set local role authenticated;
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.expect_ok($$update public.profiles set full_name = 'Alex R.', phone = '813-555-0100' where id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 'A edits own name/phone');
+select pg_temp.expect_ok($$insert into public.service_backgrounds (user_id, branch, rank_paygrade, rating_mos_afsc, years_of_service)
+  values ('aaaaaaaa-0000-0000-0000-000000000001','navy','E-6','IT1 — Information Systems Technician',12)$$, 'A saves service background');
+select pg_temp.expect_ok($$insert into storage.objects (bucket_id, name)
+  values ('client-files','aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/resume/alex.pdf')$$, 'A uploads into own storage folder');
+select pg_temp.expect_ok($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','resume',
+  'aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/resume/alex.pdf','alex.pdf','application/pdf',48000,'aaaaaaaa-0000-0000-0000-000000000001')$$,
+  'A records resume on own order');
+select pg_temp.expect_ok($$update public.orders set linkedin_url = 'https://www.linkedin.com/in/alex-rivera', linkedin_target_roles = 'Systems Administrator'
+  where id = 'a0000000-0000-0000-0000-00000000000a'$$, 'A adds LinkedIn URL to own order');
+select pg_temp.expect_ok($$insert into public.messages (order_id, sender_id, body)
+  values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','Looking forward to the call')$$, 'A messages James on own order');
+select pg_temp.expect_count($$select 1 from storage.objects$$, 1, 'A sees only own stored file');
+reset role;
+
+\echo
+\echo '=== Admin (James) sees everyone and can move work forward ==='
+set local role authenticated;
+select pg_temp.act_as('99999999-0000-0000-0000-000000000009');
+select pg_temp.expect_count($$select 1 from public.orders$$, 3, 'admin sees all orders');
+select pg_temp.expect_count($$select 1 from public.order_files$$, 2, 'admin sees all file records');
+select pg_temp.expect_count($$select 1 from storage.objects$$, 2, 'admin sees all stored files');
+select pg_temp.expect_count($$select 1 from public.messages$$, 2, 'admin sees all messages');
+select pg_temp.expect_ok($$update public.orders set status = 'consultation_scheduled' where id = 'a0000000-0000-0000-0000-00000000000a'$$,
+  'admin advances A''s order once inputs are complete');
+select pg_temp.expect_ok($$insert into public.order_files (order_id, user_id, kind, storage_path, original_filename, mime_type, size_bytes, uploaded_by)
+  values ('b0000000-0000-0000-0000-00000000000b','bbbbbbbb-0000-0000-0000-000000000002','deliverable',
+  'bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/deliverable/Blake_Chen_Resume_v1.docx','Blake_Chen_Resume_v1.docx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',61000,'99999999-0000-0000-0000-000000000009')$$,
+  'admin delivers a finished file to B');
+reset role;
+
+\echo
+\echo '=== Audit trail ==='
+select pg_temp.expect_count($$select 1 from public.order_status_history where order_id = 'a0000000-0000-0000-0000-00000000000a'$$,
+  3, 'status changes are logged (created → awaiting_upload → consultation_scheduled)');
+
+\echo
+\echo '=== Anonymous visitors ==='
+set local role anon;
+select pg_temp.expect_count($$select 1 from public.packages$$, 3, 'anon can view pricing');
+select pg_temp.expect_error($$select 1 from public.orders$$, 'anon cannot read orders');
+select pg_temp.expect_error($$select 1 from public.profiles$$, 'anon cannot read profiles');
+reset role;
+
+rollback;
+\o
+\echo
+\echo 'ALL ISOLATION TESTS PASSED'
