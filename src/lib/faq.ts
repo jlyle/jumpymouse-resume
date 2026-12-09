@@ -34,7 +34,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How do I pay?",
-    a: "By card, through Stripe's secure checkout. Jumpymouse never sees or stores your card details. Stripe emails you a receipt.",
+    a: "Through PayPal — with your PayPal account, or by debit or credit card where PayPal offers it. Jumpymouse never sees or stores your card details, and PayPal emails you a receipt.",
   },
   {
     q: "How long does it take?",

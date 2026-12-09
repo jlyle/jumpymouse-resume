@@ -13,9 +13,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 - The site is plain static files built with Next.js (`output: "export"`). There's no server to run or pay for.
 - The browser talks directly to Supabase using the project's **public anon key**.
 - **Privacy is enforced in the database**, not in the web page. Row-level security rules decide what each signed-in user can read or change. Someone who edits the page code in their browser still can't reach another client's data.
-- Work that needs a secret, like creating Stripe checkouts or receiving payment webhooks (Stage 4), runs in **Supabase Edge Functions**, not on GitHub Pages.
+- Work that needs a secret, like creating PayPal orders, collecting payments, or receiving payment webhooks, runs in **Supabase Edge Functions**, not on GitHub Pages.
 
-**Stack:** Next.js 16 (static export, TypeScript, Tailwind 4), Supabase (Auth, Postgres, Storage, Edge Functions), GitHub Pages and GitHub Actions. Later stages add Stripe, Resend, and Cal.com.
+**Stack:** Next.js 16 (static export, TypeScript, Tailwind 4), Supabase (Auth, Postgres, Storage, Edge Functions), GitHub Pages and GitHub Actions. Plus PayPal (payments), Resend (email), and Cal.com (scheduling).
 
 ## Build stages
 
@@ -24,7 +24,7 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 | 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ Done |
 | 2 | Client uploads, LinkedIn form, service background intake | ✅ Done |
 | 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ Done |
-| 4 | Stripe checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ Done — needs [Stripe setup](docs/stripe-setup.md) |
+| 4 | PayPal checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ Done — needs [PayPal setup](docs/paypal-setup.md) (switched from Stripe on Dec 9) |
 | 5 | Cal.com consultation scheduling, email notifications | ✅ Done — needs [email & scheduling setup](docs/email-and-scheduling-setup.md) |
 | 6 | Public pages (Home, Pricing, About, Resources, FAQ, Contact, Privacy, Terms), contact form, account deletion | ✅ **Done** |
 
@@ -39,6 +39,7 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
    - `20261209010000_api_grants.sql` lets the website reach those tables. Supabase projects created after May 30, 2026 need this, because new tables aren't exposed to the API automatically.
    - `20261209020000_stage2_upload_rules.sql` locks a client's uploads once work on their order starts.
    - `20261209030000_stage5_notifications.sql` adds the email queue.
+   - `20261209040000_paypal.sql` renames the payment columns for PayPal and auto-cancels unpaid checkouts after 6 hours.
 
 ### 2. Configure sign-in
 In **Authentication → URL Configuration**:
@@ -85,7 +86,7 @@ Log out and back in. An **Admin** link appears in the header.
 | `profiles` | One per user. `is_admin` and the honor-system `is_veteran` flag. |
 | `service_backgrounds` | Optional intake: branch, rank, rating/MOS/AFSC, clearance, target roles. |
 | `packages` | The 3 tiers: Resume $99, LinkedIn $50, Bundle $125. Required inputs are set per tier. |
-| `orders` | Tier, status, price/discount/amount (amount = price − discount, enforced), no-refund timestamp (required), Stripe IDs, LinkedIn inputs, consultation details. |
+| `orders` | Tier, status, price/discount/amount (amount = price − discount, enforced), no-refund timestamp (required), PayPal order and capture IDs, LinkedIn inputs, consultation details. |
 | `order_files` | Uploads and deliverables. Versions are numbered automatically. PDF/DOCX only, 10 MB max. |
 | `order_status_history` | Audit log of every status change. |
 | `messages` | Per-order thread between the client and James. |
@@ -94,7 +95,7 @@ Log out and back in. An **Admin** link appears in the header.
 ### Privacy rules (enforced in the database)
 - Clients see only their own profile, orders, files, messages, and history. The admin sees everything.
 - Clients can edit only their name, phone, and the LinkedIn fields on their own order. They can't change prices, status, payment, the admin flag, or the veteran flag.
-- Clients can't create orders. Only the payment Edge Function creates them, after Stripe confirms payment (Stage 4).
+- Clients can't create orders or mark them paid. Only the payment Edge Functions do that, after PayPal confirms payment.
 - Clients can upload only resume or supporting files, only to their own paid, active order. Only the admin can upload deliverables.
 - **Required-inputs gate:** an order can't move past *Awaiting Upload* until it has a resume, plus a LinkedIn URL for Tiers 2 and 3. This applies even to the admin.
 - An unpaid order can't be unlocked.
@@ -142,30 +143,30 @@ Log out and back in. An **Admin** link appears in the header.
 
 Email notifications for status changes and messages come in Stage 5.
 
-## What Stage 4 adds
+## What Stage 4 adds (payments, now with PayPal)
 
 - **Checkout** (`/checkout/`):
   - Pick a package, with "Best Value – Save $24" on the bundle.
-  - Tick "I am a US veteran or transitioning service member" to see 10% off right away.
-  - The "I understand all sales are final and non-refundable" box must be ticked before paying.
-  - Payment happens on Stripe's secure page.
+  - Ticking "I am a US veteran or transitioning service member" shows 10% off right away.
+  - The "I understand all sales are final and non-refundable" box must be ticked.
+  - Then **Continue to PayPal**.
 - **`create-checkout` Edge Function:**
   1. Checks the caller's login.
   2. Looks up the price in the database, so the browser can't change it.
-  3. Applies the veteran discount as a Stripe coupon, so receipts show it.
-  4. Creates an unpaid order with the no-refund timestamp.
-  5. Records the honor-system veteran flag.
-  6. Opens Stripe Checkout, which expires after 1 hour.
-- **`stripe-webhook` Edge Function:**
-  - Verifies Stripe's signature, then marks the order paid and moves it to *Awaiting Upload*. Retries are safe.
-  - Records the amount Stripe actually charged.
-  - Cancels checkouts that expired without payment.
-- **Payment confirmation page** (`/checkout/success/`): waits a few seconds for Stripe's confirmation, then sends the client to upload their resume.
+  3. Applies the veteran discount, which PayPal shows as a discount line.
+  4. Creates an unpaid order with the no-refund timestamp, and records the honor-system veteran flag.
+  5. Creates a PayPal order and returns PayPal's approval page.
+- **`capture-payment` Edge Function:** runs when PayPal sends the client back. It collects the payment, checks it's the **exact** amount the server asked for, then marks the order paid and moves it to *Awaiting Upload*. Calling it twice has no extra effect, and a declined card is reported clearly.
+- **`paypal-webhook` Edge Function:**
+  - Every event is checked with PayPal's verify-webhook-signature API before anything happens.
+  - It collects the payment if the client closed the tab before returning, and records completed payments. Repeat events have no extra effect.
+  - Reversals and refunds are logged for review.
+- **Cleanup:** unfinished checkouts are cancelled automatically after 6 hours (pg_cron).
+- **Payment received page** (`/checkout/success/`): shows the result, or "Payment not completed — Try again" if PayPal declined.
 - **Dashboard:** "Choose a package" and "Buy another package" buttons. An unfinished checkout shows "Payment not completed — tap to finish", and abandoned checkouts are hidden.
-- **Admin:** stats and the order list count paid orders only. A "More filters" checkbox shows unfinished checkouts.
-- **Deploys:** `.github/workflows/deploy-functions.yml` type-checks, runs the 8 payment tests, and deploys both functions whenever they change.
+- **Admin:** counts and lists paid orders only, with a toggle to include unfinished checkouts.
 
-**One-time setup: see [docs/stripe-setup.md](docs/stripe-setup.md).**
+**One-time setup: see [docs/paypal-setup.md](docs/paypal-setup.md).**
 
 ## What Stage 5 adds
 
@@ -226,11 +227,11 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 
 | Command | What it does |
 |---|---|
-| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **71 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
+| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **77 database checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |
-| `cd supabase/functions && deno test --allow-env tests/` | 24 server tests: prices, the veteran discount, Stripe webhook retries/expiry/signatures, email wording, Cal.com booking rules/signatures, contact-form checks, and account-deletion rules. |
+| `cd supabase/functions && deno test --allow-env tests/` | 28 server tests: prices, the veteran discount, the PayPal client (simulated PayPal), exact-amount payment checks, webhook verification and repeats, email wording, Cal.com booking rules/signatures, contact-form checks, and account-deletion rules. |
 | `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
 
 **Manual test checklist:** https://jlyle.github.io/jumpymouse-resume/testing.html. It has 75 checks with tick boxes saved on your device. The source is `public/testing.html`.

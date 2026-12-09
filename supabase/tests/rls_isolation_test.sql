@@ -266,6 +266,21 @@ select pg_temp.expect_error($$select 1 from public.notifications$$, 'even the ad
 reset role;
 
 \echo
+\echo '=== PayPal switch ==='
+select pg_temp.expect_count($$select 1 from information_schema.columns where table_name = 'orders'
+  and column_name in ('payment_order_id', 'payment_capture_id', 'payment_provider')$$, 3, 'orders have provider-neutral payment columns');
+insert into public.orders (id, user_id, tier, status, list_price_cents, amount_cents, no_refund_ack_at, created_at)
+values ('d0000000-0000-0000-0000-00000000000d', 'bbbbbbbb-0000-0000-0000-000000000002', 'resume', 'pending_payment', 9900, 9900, now(), now() - interval '7 hours');
+select pg_temp.expect_count($$select public.cancel_stale_checkouts() where public.cancel_stale_checkouts() >= 0$$, 1, 'stale-checkout cleanup runs');
+select pg_temp.expect_count($$select 1 from public.orders where id = 'd0000000-0000-0000-0000-00000000000d' and status = 'cancelled'$$, 1, 'a 7-hour-old unpaid checkout is cancelled');
+select pg_temp.expect_count($$select 1 from public.orders where id = 'c0000000-0000-0000-0000-00000000000c' and status = 'pending_payment'$$, 1, 'a fresh unpaid checkout is left alone');
+select pg_temp.expect_count($$select 1 from public.notifications where order_id = 'd0000000-0000-0000-0000-00000000000d'$$, 0, 'no email for a cancelled abandoned checkout');
+set local role authenticated;
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.expect_error($$select public.cancel_stale_checkouts()$$, 'clients cannot run the cleanup');
+reset role;
+
+\echo
 \echo '=== Audit trail ==='
 select pg_temp.expect_count($$select 1 from public.order_status_history where order_id = 'a0000000-0000-0000-0000-00000000000a'$$,
   3, 'status changes are logged (created → awaiting_upload → consultation_scheduled)');

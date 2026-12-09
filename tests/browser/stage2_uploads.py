@@ -10,7 +10,7 @@ jwt=b64({"alg":"HS256"})+"."+b64({"sub":UID,"exp":exp,"role":"authenticated"})+"
 user={"id":UID,"email":"alex@example.com","aud":"authenticated","role":"authenticated","app_metadata":{},"user_metadata":{},"created_at":"x"}
 DB={
  "profiles":[{"id":UID,"email":"alex@example.com","full_name":"Alex Rivera","phone":None,"is_admin":False,"is_veteran":True,"veteran_attested_at":None,"created_at":"x","updated_at":"x"}],
- "orders":[{"id":OID,"user_id":UID,"tier":"bundle","status":STATUS,"list_price_cents":12500,"discount_cents":1250,"amount_cents":11250,"veteran_discount_applied":True,"no_refund_ack_at":"2026-12-05T00:00:00Z","paid_at":"2026-12-05T00:00:00Z","linkedin_url":None,"linkedin_target_roles":None,"linkedin_industries":None,"linkedin_accomplishments":None,"created_at":"2026-12-05T12:00:00Z","updated_at":"x","consultation_at":None,"consultation_type":None,"consultation_booking_id":None,"stripe_checkout_session_id":None,"stripe_payment_intent_id":None}],
+ "orders":[{"id":OID,"user_id":UID,"tier":"bundle","status":STATUS,"list_price_cents":12500,"discount_cents":1250,"amount_cents":11250,"veteran_discount_applied":True,"no_refund_ack_at":"2026-12-05T00:00:00Z","paid_at":"2026-12-05T00:00:00Z","linkedin_url":None,"linkedin_target_roles":None,"linkedin_industries":None,"linkedin_accomplishments":None,"created_at":"2026-12-05T12:00:00Z","updated_at":"x","consultation_at":None,"consultation_type":None,"consultation_booking_id":None,"payment_provider":"paypal","payment_order_id":None,"payment_capture_id":None}],
  "order_files":[], "service_backgrounds":[], "messages":[], "order_status_history":[],
 }
 STORAGE={}; LOG=[]

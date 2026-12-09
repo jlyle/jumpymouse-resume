@@ -1,4 +1,4 @@
-# Tests and deploys the Supabase Edge Functions (Stripe checkout + webhook,
+# Tests and deploys the Supabase Edge Functions (PayPal checkout, capture + webhook,
 # email notifications, Cal.com bookings)
 # whenever they change on main. Can also be run by hand from the Actions tab.
 #
@@ -47,9 +47,10 @@ jobs:
             exit 0
           fi
           # Each function checks its caller itself: create-checkout verifies the user's
-          # login token; the webhooks verify Stripe's / Cal.com's signatures; and
+          # login token (as does capture-payment); the webhooks verify PayPal's / Cal.com's
+          # signatures; and
           # send-notifications can only send emails that are already queued; contact
           # only emails James; delete-account verifies the user's login token.
-          for fn in create-checkout stripe-webhook send-notifications calcom-webhook contact delete-account; do
+          for fn in create-checkout capture-payment paypal-webhook send-notifications calcom-webhook contact delete-account; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done

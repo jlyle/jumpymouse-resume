@@ -28,14 +28,15 @@
 <main>
 <div class="progress"><span id="prog"></span><button type="button" id="reset">Clear ticks</button><div class="bar"><i id="bar"></i></div></div>
 <h1>Jumpymouse — Testing Checklist</h1>
-<p>Updated Dec 9, 2026 · James</p>
+<p>Updated Dec 9, 2026 (PayPal) · James</p>
 <p>Work through each check on the live site at <a href="https://jlyle.github.io/jumpymouse-resume/">jlyle.github.io/jumpymouse-resume</a>. Ticks are saved on this device only. Accounts used below: <b>James</b> is jimlyle@gmail.com (admin), and the <b>test client</b> is a Gmail alias such as jimlyle+test@gmail.com.</p>
 <h2>Setup (do these first)</h2>
-<p>Several features only work once these are done. Tick each one as you finish it. Never paste a secret key (<code>sk_…</code>, <code>whsec_…</code>, <code>re_…</code>, <code>sbp_…</code>) into chat or GitHub. Secret keys go only into Supabase's or GitHub's secret settings.</p>
+<p>Several features only work once these are done. Tick each one as you finish it. Never paste a secret (the PayPal Secret, <code>re_…</code> or <code>sbp_…</code> keys, webhook secrets) into chat or GitHub. Secret keys go only into Supabase's or GitHub's secret settings.</p>
 <ul class="checks">
 <li><label><input type="checkbox" data-k="t1"> <span>Run the Stage 2 SQL in Supabase → SQL Editor: <a href="https://raw.githubusercontent.com/jlyle/jumpymouse-resume/main/supabase/migrations/20261209020000_stage2_upload_rules.sql">upload rules</a>. (Already done Dec 9.)</span></label></li>
 <li><label><input type="checkbox" data-k="t2"> <span>Run the Stage 5 SQL in Supabase → SQL Editor: <a href="https://raw.githubusercontent.com/jlyle/jumpymouse-resume/main/supabase/migrations/20261209030000_stage5_notifications.sql">email queue</a>. It ends with “Success”.</span></label></li>
-<li><label><input type="checkbox" data-k="t3"> <span>Stripe setup, steps 1–4 of the <a href="https://github.com/jlyle/jumpymouse-resume/blob/main/docs/stripe-setup.md">Stripe guide</a>: test-mode secret key in Supabase, <code>SUPABASE_ACCESS_TOKEN</code> in GitHub, and a webhook with its signing secret in Supabase.</span></label></li>
+<li><label><input type="checkbox" data-k="t3"> <span>Run the PayPal SQL in Supabase → SQL Editor: <a href="https://raw.githubusercontent.com/jlyle/jumpymouse-resume/main/supabase/migrations/20261209040000_paypal.sql">PayPal switch</a>. It ends with “Success”.</span></label></li>
+<li><label><input type="checkbox" data-k="t2b"> <span>PayPal setup, steps 2–5 of the <a href="https://github.com/jlyle/jumpymouse-resume/blob/main/docs/paypal-setup.md">PayPal guide</a>: a sandbox app, <code>PAYPAL_CLIENT_ID</code> / <code>PAYPAL_CLIENT_SECRET</code> / <code>PAYPAL_ENV</code> in Supabase, <code>SUPABASE_ACCESS_TOKEN</code> in GitHub, and a sandbox webhook with <code>PAYPAL_WEBHOOK_ID</code> in Supabase.</span></label></li>
 <li><label><input type="checkbox" data-k="t4"> <span>GitHub → <b>Actions → Deploy Supabase functions → Run workflow</b> turns green, and its log does <b>not</b> say “skipping deploy”.</span></label></li>
 <li><label><input type="checkbox" data-k="t5"> <span>Email setup, part 2 of the <a href="https://github.com/jlyle/jumpymouse-resume/blob/main/docs/email-and-scheduling-setup.md">email &amp; scheduling guide</a>: Resend API key in Supabase as <code>RESEND_API_KEY</code>.</span></label></li>
 <li><label><input type="checkbox" data-k="t6"> <span>Cal.com setup, part 3 of the same guide: a 30-minute “Consultation” event with <b>Attendee Phone Number</b> and <b>Cal Video</b> as location options, a webhook, and <code>CALCOM_WEBHOOK_SECRET</code> in Supabase.</span></label></li>
@@ -62,19 +63,20 @@
 <li><label><input type="checkbox" data-k="t21"> <span>Footer links reach every page.</span></label></li>
 <li><label><input type="checkbox" data-k="t22"> <span>While logged out, Pricing → <b>Choose the bundle</b> → log in (or create an account). You land on checkout with the bundle already selected.</span></label></li>
 </ul>
-<h2>Buying a package (Stripe test mode)</h2>
-<p>Use the test card <b>4242 4242 4242 4242</b>, any future expiry date, any CVC, and any ZIP.</p>
+<h2>Buying a package (PayPal sandbox)</h2>
+<p>Pay with the <b>sandbox Personal (buyer) account</b> from developer.paypal.com → Testing Tools → Sandbox Accounts. No real money moves.</p>
 <ul class="checks">
 <li><label><input type="checkbox" data-k="t23"> <span>Test client dashboard with no orders shows <b>Choose a package</b>.</span></label></li>
 <li><label><input type="checkbox" data-k="t24"> <span>Checkout: the bundle shows “Best Value – Save $24”. Ticking the veteran box shows 10% off, with the old price crossed out.</span></label></li>
-<li><label><input type="checkbox" data-k="t25"> <span><b>Continue to payment</b> stays disabled until “I understand all sales are final and non-refundable” is ticked.</span></label></li>
-<li><label><input type="checkbox" data-k="t26"> <span>Stripe's page shows the package, the veteran discount line (if ticked), and “All sales are final. No refunds.”</span></label></li>
-<li><label><input type="checkbox" data-k="t27"> <span>Tap back or cancel on Stripe's page. Checkout says you weren't charged, and the dashboard shows “Payment not completed — tap to finish checkout”.</span></label></li>
-<li><label><input type="checkbox" data-k="t28"> <span>Pay with the test card. You see “Payment received — thank you!”, then <b>Upload my resume</b> opens the order, with status <b>Awaiting Upload</b>.</span></label></li>
-<li><label><input type="checkbox" data-k="t29"> <span>Stripe → Payments (test mode) shows the payment and receipt.</span></label></li>
+<li><label><input type="checkbox" data-k="t25"> <span><b>Continue to PayPal</b> stays disabled until “I understand all sales are final and non-refundable” is ticked.</span></label></li>
+<li><label><input type="checkbox" data-k="t26"> <span>PayPal's page shows Jumpymouse LLC, the package (described as “All sales are final”), and the veteran discount (if ticked). There's no shipping address.</span></label></li>
+<li><label><input type="checkbox" data-k="t27"> <span>Tap <b>Cancel and return</b> on PayPal's page. Checkout says you weren't charged, and the dashboard shows “Payment not completed — tap to finish checkout”.</span></label></li>
+<li><label><input type="checkbox" data-k="t28"> <span>Log in with the sandbox buyer and tap <b>Pay</b>. You see “Payment received — thank you!”, then <b>Upload my resume</b> opens the order, with status <b>Awaiting Upload</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t29"> <span>Your <b>sandbox</b> Business account (sandbox.paypal.com) shows the payment. The amount is exactly $112.50 for a veteran bundle and $125.00 without the discount.</span></label></li>
+<li><label><input type="checkbox" data-k="t24b"> <span>Pay, then close the browser tab on PayPal's “returning to merchant” screen <i>before</i> it comes back. Within a minute or two the order still shows as paid (PayPal tells the server directly).</span></label></li>
 <li><label><input type="checkbox" data-k="t30"> <span>Admin dashboard: the order appears with the right amount, and the Revenue tab totals and veteran discounts update.</span></label></li>
 <li><label><input type="checkbox" data-k="t31"> <span>A veteran purchase shows ★ Veteran on the admin lists.</span></label></li>
-<li><label><input type="checkbox" data-k="t32"> <span>An abandoned checkout disappears from the client's dashboard after about an hour.</span></label></li>
+<li><label><input type="checkbox" data-k="t32"> <span>An abandoned checkout disappears from the client's dashboard within about 6 hours.</span></label></li>
 </ul>
 <h2>Client uploads and details</h2>
 <ul class="checks">
