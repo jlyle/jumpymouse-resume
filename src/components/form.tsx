@@ -1,7 +1,15 @@
 "use client";
 import { useFormStatus } from "react-dom";
 
-export type FormState = { error?: string; success?: string } | undefined;
+export type FormState =
+  | {
+      error?: string;
+      success?: string;
+      goto?: string;
+      /** Values to put back in the form after a failed submit (React clears forms on submit). */
+      fields?: Record<string, string>;
+    }
+  | undefined;
 
 export function Field({
   label,
@@ -11,6 +19,7 @@ export function Field({
   required,
   minLength,
   hint,
+  defaultValue,
 }: {
   label: string;
   name: string;
@@ -19,6 +28,7 @@ export function Field({
   required?: boolean;
   minLength?: number;
   hint?: string;
+  defaultValue?: string;
 }) {
   const hintId = hint ? `${name}-hint` : undefined;
   return (
@@ -33,6 +43,7 @@ export function Field({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
+        defaultValue={defaultValue}
         aria-describedby={hintId}
         className="mt-1 block w-full rounded-md border border-line bg-paper px-3 py-2 text-ink shadow-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-700/30"
       />

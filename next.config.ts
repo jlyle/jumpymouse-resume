@@ -1,23 +1,21 @@
 import type { NextConfig } from "next";
 
+// The site is published as plain static files (GitHub Pages).
+// There is no server: the browser talks to Supabase directly, and the
+// database's row-level security rules are what keep each client's data private.
+//
+// BASE_PATH is the folder the site lives under:
+//   jlyle.github.io/jumpymouse-resume  → "/jumpymouse-resume" (default)
+//   a custom domain like resumes.jumpymouse.com → "" (empty)
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/jumpymouse-resume";
+
 const nextConfig: NextConfig = {
-  // Cache Components is off: almost every page here is per-user and private,
-  // so pages render on request and are never cached between visitors.
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
   poweredByHeader: false,
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-        ],
-      },
-    ];
-  },
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   turbopack: {
     rules: {
       "*.css": {

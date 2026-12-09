@@ -22,13 +22,13 @@ export default function Home() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/signup"
+              href="/signup/"
               className="rounded-md bg-gold-500 px-5 py-3 font-medium text-navy-950 hover:bg-gold-100"
             >
               Get started
             </Link>
             <Link
-              href="/login"
+              href="/login/"
               className="rounded-md border border-cream/40 px-5 py-3 font-medium hover:border-gold-500 hover:text-gold-500"
             >
               Client log in

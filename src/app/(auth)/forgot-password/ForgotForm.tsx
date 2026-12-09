@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { requestPasswordReset } from "../actions";
+import { requestPasswordReset } from "@/lib/auth-actions";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
 
 export function ForgotForm() {
@@ -9,7 +9,7 @@ export function ForgotForm() {
   return (
     <form action={action} className="space-y-4">
       <FormMessage state={state} />
-      <Field label="Email" name="email" type="email" autoComplete="email" required />
+      <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={state?.fields?.email} />
       <SubmitButton pendingText="Sending…">Send reset link</SubmitButton>
     </form>
   );

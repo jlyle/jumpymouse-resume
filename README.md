@@ -2,18 +2,74 @@
 
 A private client portal for military-to-civilian resume and LinkedIn services. Clients sign up, buy a package, and upload their documents. James reviews the files and returns the finished versions to each client's private space.
 
-**Stack:** Next.js 16 (App Router, TypeScript, Tailwind 4), Supabase (Auth, Postgres, Storage, row-level security). Later stages add Stripe, Resend, and Cal.com.
+**Live site:** https://jlyle.github.io/jumpymouse-resume
+
+## How it works
+
+```
+Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, private file storage)
+```
+
+- The site is plain static files built with Next.js (`output: "export"`). There's no server to run or pay for.
+- The browser talks directly to Supabase using the project's **public anon key**.
+- **Privacy is enforced in the database**, not in the web page. Row-level security rules decide what each signed-in user can read or change. Someone who edits the page code in their browser still can't reach another client's data.
+- Work that needs a secret, like creating Stripe checkouts or receiving payment webhooks (Stage 4), runs in **Supabase Edge Functions**, not on GitHub Pages.
+
+**Stack:** Next.js 16 (static export, TypeScript, Tailwind 4), Supabase (Auth, Postgres, Storage, Edge Functions), GitHub Pages and GitHub Actions. Later stages add Stripe, Resend, and Cal.com.
 
 ## Build stages
 
 | Stage | Scope | Status |
 |---|---|---|
-| 1 | Data model, privacy rules, sign-up/login, protected dashboards | ✅ **This delivery** |
+| 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ **Done** |
 | 2 | Client uploads, LinkedIn form, service background intake | Next |
 | 3 | Admin client spaces, deliverables, status updates, messages | |
-| 4 | Stripe checkout, veteran 10% checkbox, no-refund acknowledgment | |
+| 4 | Stripe checkout (Edge Function), veteran 10% checkbox, no-refund acknowledgment | |
 | 5 | Cal.com consultation scheduling, email notifications | |
 | 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | |
+
+---
+
+## Go live: one-time setup
+
+### 1. Create the Supabase project
+1. Sign in at supabase.com and create a **New project** (the free plan is fine). Pick the region closest to Florida, such as East US.
+2. Open **SQL Editor → New query**. Paste the entire contents of `supabase/migrations/20261209000000_init.sql` and tap **Run**. It should finish with "Success. No rows returned".
+
+### 2. Configure sign-in
+In **Authentication → URL Configuration**:
+- **Site URL:** `https://jlyle.github.io/jumpymouse-resume`
+- **Redirect URLs:** add `https://jlyle.github.io/jumpymouse-resume/**`
+
+In **Authentication → Providers → Email**, set the minimum password length to **10**.
+
+**Recommended:** under **Authentication → Email Templates**, change the link in these templates. It makes email links work even when they're opened on a different device.
+- *Confirm signup* → `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=email`
+- *Reset password* → `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=recovery`
+
+> Supabase's built-in email sender only sends a few messages per hour. That's fine for testing. Before real clients sign up, connect a custom SMTP sender under **Authentication → Emails → SMTP Settings**. Resend is planned for Stage 5.
+
+### 3. Connect the site to Supabase
+In Supabase, open **Project Settings → API** and copy the **Project URL** and the **anon / publishable** key. Then in the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables** and add:
+
+| Variable | Value |
+|---|---|
+| `SUPABASE_URL` | the Project URL |
+| `SUPABASE_ANON_KEY` | the anon / publishable key |
+
+⚠️ Never put the **service_role** key in GitHub or in the site. It bypasses every privacy rule.
+
+### 4. Turn on GitHub Pages
+- **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
+- GitHub Pages for a **private** repo needs a paid GitHub plan. On the free plan, make the repo public under **Settings → General → Danger Zone**. The code contains no secrets.
+- Re-run the latest workflow from the **Actions** tab, or push any change. Each push to `main` tests, builds, and publishes the site.
+
+### 5. Make yourself admin
+Sign up on the live site and verify your email. Then run this in the Supabase SQL Editor:
+```sql
+update public.profiles set is_admin = true where email = 'your-email@example.com';
+```
+Log out and back in. An **Admin** link appears in the header.
 
 ---
 
@@ -31,79 +87,52 @@ A private client portal for military-to-civilian resume and LinkedIn services. C
 | `messages` | Per-order thread between the client and James. |
 | Storage bucket `client-files` | Private. Path pattern is `{client_id}/{order_id}/{resume|supporting|deliverable}/file`. |
 
-### Privacy rules (enforced in the database, not just the UI)
+### Privacy rules (enforced in the database)
 - Clients see only their own profile, orders, files, messages, and history. The admin sees everything.
 - Clients can edit only their name, phone, and the LinkedIn fields on their own order. They can't change prices, status, payment, the admin flag, or the veteran flag.
-- Clients can't create orders. Only the server creates them, after Stripe payment (Stage 4).
+- Clients can't create orders. Only the payment Edge Function creates them, after Stripe confirms payment (Stage 4).
 - Clients can upload only resume or supporting files, only to their own paid, active order. Only the admin can upload deliverables.
 - **Required-inputs gate:** an order can't move past *Awaiting Upload* until it has a resume, plus a LinkedIn URL for Tiers 2 and 3. This applies even to the admin.
 - An unpaid order can't be unlocked.
 
-### App
-- Sign up (with email verification), log in, forgot/reset password, sign out (POST only). Optional Google sign-in.
-- `src/proxy.ts` refreshes sessions and redirects signed-out visitors away from `/dashboard` and `/admin`.
-- `/admin/*` is limited to admins on the server.
+### Site
+- Sign up (with email verification), log in, forgot/reset password, and sign out. Optional Google sign-in.
+- The private dashboard and the admin page send signed-out visitors to login. Non-admins are sent away from `/admin/`.
 - Redirects after login only go to pages on this site.
-- Security headers: HSTS, no framing, nosniff, and a referrer policy.
 - Client dashboard and admin overview shells, which later stages fill in.
+
+### Static hosting notes for later stages
+- There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
+- GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
 
 ---
 
-## Setup
+## Local development
 
 Prerequisites: Node 20+, Docker, and the Supabase CLI (`npx supabase`).
 
 ```bash
 npm install
 npx supabase init            # creates supabase/config.toml; keep the existing migrations/
-npx supabase start           # starts local Supabase in Docker and applies migrations
-npx supabase status          # copy the API URL, anon key, and service_role key
-cp .env.example .env.local   # paste those values in
-npm run seed                 # creates James (admin), Alex (veteran), Blake (civilian)
-npm run dev                  # http://localhost:3000
+npx supabase start           # local Supabase in Docker; applies migrations
+cp .env.example .env.local   # fill in the URL and keys from `npx supabase status`
+npm run seed                 # James (admin), Alex (veteran), Blake (civilian)
+npm run dev                  # http://localhost:3000/jumpymouse-resume
 ```
-
-Local email (verification and reset links) appears in Mailpit at http://127.0.0.1:54324.
-
-### Supabase Auth settings
-In **Authentication → URL Configuration**:
-- **Site URL:** `http://localhost:3000` (your real domain in production)
-- **Redirect URLs:** `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/confirm`, plus the same paths on your production domain
-
-**Recommended email templates.** These make links work even when they're opened on a different device. Under **Authentication → Email Templates**, change the link in:
-- *Confirm signup* → `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
-- *Reset password* → `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-
-Also set the minimum password length to 10 under **Authentication → Providers → Email** to match the app.
-
-### Making yourself admin in production
-Sign up normally, then run this in the Supabase SQL editor:
-```sql
-update public.profiles set is_admin = true where email = 'you@yourdomain.com';
-```
-
----
+For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local Supabase redirect URLs. Local emails appear in Mailpit at http://127.0.0.1:54324.
 
 ## Tests
 
 | Command | What it does |
 |---|---|
-| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **47 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin access, anonymous access). Needs `initdb`/`pg_ctl`/`psql`, but not Docker. |
-| `psql "<local DB URL>" -f supabase/tests/rls_isolation_test.sql` | Runs the same checks against your local Supabase database (changes are rolled back). |
+| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **47 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
-| `npm run typecheck` / `npm run lint` / `npm run build` | Code checks. |
+| `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
+| `npm run preview` | Serves `out/` locally. |
 
-### Stage 1 review checklist
-- [ ] Sign up a new account → verification email arrives in Mailpit → link logs you in to `/dashboard`
-- [ ] Log out → open `/dashboard` → sent to login → after login you land back on `/dashboard`
-- [ ] Forgot password → email → choose a new password → logged in
-- [ ] Log in as Alex → dashboard shows only Alex's bundle with "Veteran 10% off"
-- [ ] Log in as Alex → open `/admin` → sent to `/dashboard`
-- [ ] Log in as James → `/admin` shows both clients and orders
-- [ ] `npm run test:isolation` → all checks pass
-
-## Deployment
-- **Vercel:** import the repo, add the variables from `.env.example`, and point Supabase's Site URL and Redirect URLs at the production domain.
-- **Self-hosted:** `npm run build && npm start` behind a TLS reverse proxy. A Dockerfile is added in a later stage.
-
-Never commit `.env.local`, and never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
+### Stage 1 review checklist (on the live site)
+- [ ] Sign up → the verification email arrives → the link logs you in to the dashboard
+- [ ] Log out → open `/dashboard/` → sent to login → after login you're back on the dashboard
+- [ ] Forgot password → email → choose a new password → you land on the dashboard
+- [ ] Make yourself admin (step 5) → **Admin** appears in the header → the admin page lists clients
+- [ ] Sign up a second test account → it sees only its own dashboard, and `/admin/` sends it back

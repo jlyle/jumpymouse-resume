@@ -1,0 +1,50 @@
+"use client";
+import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "./AuthProvider";
+import { supabaseConfigured } from "@/lib/supabase/client";
+import type { Profile } from "@/lib/supabase/types";
+
+/**
+ * Shows its children only to signed-in users (and only to the admin when
+ * `admin` is set). This is a convenience for the screen; the real protection
+ * is in the database, which returns nothing a user isn't allowed to see.
+ */
+export function RequireAuth({
+  admin = false,
+  children,
+}: {
+  admin?: boolean;
+  children: (profile: Profile) => React.ReactNode;
+}) {
+  const { loading, user, profile } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) router.replace(`/login/?next=${encodeURIComponent(pathname)}`);
+    else if (admin && profile && !profile.is_admin) router.replace("/dashboard/");
+  }, [loading, user, profile, admin, router, pathname]);
+
+  if (!supabaseConfigured) return <NotConfigured />;
+  if (loading || !user || !profile || (admin && !profile.is_admin)) {
+    return (
+      <p role="status" className="mx-auto max-w-5xl px-4 py-16 text-center text-muted">
+        Loading…
+      </p>
+    );
+  }
+  return <>{children(profile)}</>;
+}
+
+export function NotConfigured() {
+  return (
+    <div className="mx-auto max-w-xl px-4 py-16">
+      <p role="alert" className="rounded-lg border border-gold-500 bg-gold-100 p-4 text-navy-900">
+        Accounts aren&apos;t switched on yet. The site owner needs to connect the Supabase project (see
+        README → &quot;Connect Supabase&quot;).
+      </p>
+    </div>
+  );
+}
