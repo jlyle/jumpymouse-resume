@@ -48,3 +48,17 @@ export function LoginForm() {
     </>
   );
 }
+
+/** "Create an account" — passes along where the visitor was heading. */
+export function SignupLink() {
+  const next = useSearchParams().get("next");
+  const href = next ? `/signup/?next=${encodeURIComponent(safeNextPath(next))}` : "/signup/";
+  return (
+    <p className="mt-6 text-center text-sm text-muted">
+      New here?{" "}
+      <Link href={href} className="font-medium text-gold hover:underline">
+        Create an account
+      </Link>
+    </p>
+  );
+}

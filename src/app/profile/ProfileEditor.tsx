@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { RequireAuth } from "@/components/RequireAuth";
 import { useAuth } from "@/components/AuthProvider";
 import { SelectField, TextArea, TextField } from "@/components/fields";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
+import { BASE_PATH } from "@/lib/site";
 import type { MilitaryBranch, Profile } from "@/lib/supabase/types";
 
 export function ProfileEditor() {
@@ -21,6 +23,7 @@ function Editor({ me }: { me: Profile }) {
       <p className="mt-1 text-muted">Only you and James can see this.</p>
       <ContactForm me={me} />
       <ServiceBackgroundForm userId={me.id} />
+      {!me.is_admin && <DeleteAccount />}
     </div>
   );
 }
@@ -230,5 +233,61 @@ function SaveRow({ saving, msg, label }: { saving: boolean; msg: { ok: boolean; 
         </p>
       )}
     </div>
+  );
+}
+
+/* ---------------- delete account ---------------- */
+
+function DeleteAccount() {
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove(e: React.FormEvent) {
+    e.preventDefault();
+    if (confirm !== "DELETE") return;
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase().functions.invoke("delete-account", { body: { confirm: "DELETE" } });
+    if (error) {
+      let text = "Your account couldn't be deleted right now. Please try again or contact James.";
+      if (error instanceof FunctionsHttpError) {
+        try {
+          text = (await error.context.json()).error ?? text;
+        } catch {
+          /* keep default */
+        }
+      }
+      setBusy(false);
+      return setError(text);
+    }
+    await supabase().auth.signOut();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`${BASE_PATH}/?account=deleted`);
+  }
+
+  return (
+    <details className="mt-6 rounded-xl border border-bad/40 bg-panel p-5">
+      <summary className="cursor-pointer font-semibold text-bad">Delete my account</summary>
+      <form onSubmit={remove} className="mt-4 space-y-3">
+        <p className="text-sm text-muted">
+          This permanently deletes your account, your uploaded documents, your finished files, and your messages. It
+          can&apos;t be undone. Download anything you want to keep first. You can&apos;t delete your account while an
+          order is in progress.
+        </p>
+        <TextField label='Type DELETE to confirm' value={confirm} onChange={setConfirm} />
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            {error}
+          </p>
+        )}
+        <button
+          disabled={busy || confirm !== "DELETE"}
+          className="min-h-11 rounded-lg border border-bad px-4 font-semibold text-bad hover:bg-bad/10 disabled:opacity-40"
+        >
+          {busy ? "Deleting…" : "Permanently delete my account"}
+        </button>
+      </form>
+    </details>
   );
 }

@@ -31,7 +31,7 @@ jobs:
       - name: Type check and test payment code
         working-directory: supabase/functions
         run: |
-          deno check create-checkout/index.ts stripe-webhook/index.ts send-notifications/index.ts calcom-webhook/index.ts
+          deno check */index.ts
           deno test --allow-env tests/
 
       - uses: supabase/setup-cli@v1
@@ -48,7 +48,8 @@ jobs:
           fi
           # Each function checks its caller itself: create-checkout verifies the user's
           # login token; the webhooks verify Stripe's / Cal.com's signatures; and
-          # send-notifications can only send emails that are already queued.
-          for fn in create-checkout stripe-webhook send-notifications calcom-webhook; do
+          # send-notifications can only send emails that are already queued; contact
+          # only emails James; delete-account verifies the user's login token.
+          for fn in create-checkout stripe-webhook send-notifications calcom-webhook contact delete-account; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done

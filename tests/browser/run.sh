@@ -10,6 +10,6 @@ SITE="$(mktemp -d)"; cp -r out "$SITE/jumpymouse-resume"
 python3 -m http.server 8088 --directory "$SITE" >/dev/null 2>&1 & SERVER=$!
 trap 'kill $SERVER; rm -rf "$SITE"' EXIT
 sleep 1
-for t in auth_flow stage2_uploads stage3_admin_messaging stage4_checkout stage5_scheduling; do
+for t in auth_flow stage2_uploads stage3_admin_messaging stage4_checkout stage5_scheduling stage6_public_pages; do
   echo "=== $t ==="; python3 "tests/browser/$t.py"
 done

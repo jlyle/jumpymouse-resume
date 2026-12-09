@@ -36,6 +36,6 @@ def run(is_admin):
         print("header has Admin link:", pg.locator("header >> text=Admin").count())
         pg.reload(); pg.wait_for_timeout(2000); print("after reload ->", pg.url, "| h1:", pg.locator("h1").inner_text())
         pg.goto(B+"/login/"); pg.wait_for_timeout(2000); print("visit login while signed in ->", pg.url)
-        pg.click("text=Sign out"); pg.wait_for_timeout(1500); print("after sign out ->", pg.url, "| header login link:", pg.locator("header >> text=Log in").count())
+        pg.click("summary[aria-label=Menu]"); pg.wait_for_timeout(200); pg.click("details >> text=Sign out"); pg.wait_for_timeout(1500); print("after sign out ->", pg.url, "| header login link:", pg.locator("header >> text=Log in").count())
         print("page errors:", errs[:3]); b.close()
 run(False); run(True)

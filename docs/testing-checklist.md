@@ -63,3 +63,17 @@ a step-by-step page with checkboxes. Accounts used below:
 - [ ] Client replies → James gets "New message from …"
 - [ ] Replying to a client email goes to James's address
 - [ ] (Custom SMTP) Sign-up and password-reset emails come from notifications@jumpymouse.com
+
+## Stage 6 — Public pages, contact & account deletion
+- [ ] Phone: ⋯ menu opens and lists Pricing, About, FAQ, Resources, Contact, plus Log in / Create an account (or Dashboard, My profile, Sign out)
+- [ ] Laptop: page links show in the header; the current page is gold
+- [ ] Home: veteran banner, How it works, Packages (veteran prices $89.10 / $45.00 / $112.50), Client stories placeholder, Common questions, Create my account
+- [ ] Pricing → "Choose the bundle" while signed out → log in or create an account → lands on checkout with the bundle selected
+- [ ] About, FAQ, Resources (all links open official .gov/.mil sites in a new tab), Privacy, Terms all read correctly
+- [ ] Footer links reach every page
+- [ ] Contact: a too-short message is refused; a real message → "Thanks — your message is on its way"; James receives it, and Reply goes to the visitor
+- [ ] Signed in, Contact is pre-filled with your name and email and suggests the order message thread
+- [ ] My profile → Delete my account: the button stays disabled until DELETE is typed
+- [ ] With an order in progress, deletion is refused with an explanation
+- [ ] With no active orders, deletion signs you out, shows "Your account and files have been deleted", and the account can no longer log in
+- [ ] James's own profile has no delete option
