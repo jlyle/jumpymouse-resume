@@ -27,23 +27,23 @@ export function ClientPanel({ userId }: { userId: string }) {
 
   if (!p) return null;
   return (
-    <section className="mt-6 rounded-xl border border-gold-500/60 bg-gold-100/40 p-5">
+    <section className="mt-6 rounded-xl border border-gold/50 bg-gold/5 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold text-navy-900">Client</h2>
-        <Link href={`/admin/client/?id=${userId}`} className="text-sm text-navy-700 hover:underline">
+        <h2 className="font-semibold text-text">Client</h2>
+        <Link href={`/admin/client/?id=${userId}`} className="text-sm text-gold hover:underline">
           Open client space →
         </Link>
       </div>
       <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         <Item label="Name">{p.full_name || "—"}</Item>
         <Item label="Email">
-          <a className="text-navy-700 underline" href={`mailto:${p.email}`}>
+          <a className="text-gold underline" href={`mailto:${p.email}`}>
             {p.email}
           </a>
         </Item>
         <Item label="Phone">
           {p.phone ? (
-            <a className="text-navy-700 underline" href={`tel:${p.phone}`}>
+            <a className="text-gold underline" href={`tel:${p.phone}`}>
               {p.phone}
             </a>
           ) : (
@@ -73,8 +73,8 @@ export function BackgroundSummary({ bg }: { bg: Background }) {
   ];
   const shown = rows.filter(([, v]) => v !== null && v !== "");
   return (
-    <div className="mt-4 border-t border-gold-500/30 pt-3">
-      <h3 className="text-sm font-semibold text-navy-900">Service background</h3>
+    <div className="mt-4 border-t border-gold/30 pt-3">
+      <h3 className="text-sm font-semibold text-text">Service background</h3>
       <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {shown.map(([k, v]) => (
           <Item key={k} label={k}>
@@ -131,8 +131,8 @@ export function StatusControl({ order, onChanged }: { order: Order; onChanged: (
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-line bg-paper p-5">
-      <h2 className="font-semibold text-navy-900">Order status</h2>
+    <section className="mt-6 rounded-xl border border-line bg-panel p-5">
+      <h2 className="font-semibold text-text">Order status</h2>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
           <label htmlFor="status-select" className="block text-sm font-medium">
@@ -142,7 +142,7 @@ export function StatusControl({ order, onChanged }: { order: Order; onChanged: (
             id="status-select"
             value={next}
             onChange={(e) => setNext(e.target.value as OrderStatus)}
-            className="mt-1 block w-full rounded-md border border-line bg-paper px-3 py-2"
+            className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2"
           >
             {order.status === "pending_payment" && <option value="pending_payment">{STATUS_LABELS.pending_payment}</option>}
             {CHOICES.map((s) => (
@@ -155,17 +155,17 @@ export function StatusControl({ order, onChanged }: { order: Order; onChanged: (
         <button
           onClick={save}
           disabled={busy || next === order.status}
-          className="rounded-md bg-navy-900 px-4 py-2.5 font-medium text-cream hover:bg-navy-700 disabled:opacity-50"
+          className="rounded-md bg-gold px-4 py-2.5 font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-50"
         >
           {busy ? "Updating…" : "Update status"}
         </button>
       </div>
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className={`mt-3 text-sm ${msg.ok ? "text-success" : "text-danger"}`}>
+        <p role={msg.ok ? "status" : "alert"} className={`mt-3 text-sm ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}
         </p>
       )}
-      <p className="mt-3 text-xs text-muted">Automatic email notifications to the client start in Stage 5.</p>
+      <p className="mt-3 text-xs text-muted">The client is emailed automatically about each status change.</p>
     </section>
   );
 }
@@ -190,7 +190,7 @@ export function StatusHistory({ orderId, version }: { orderId: string; version: 
     <ol className="mt-1 space-y-2 border-l-2 border-line pl-4">
       {rows.map((h) => (
         <li key={h.id} className="relative text-sm">
-          <span aria-hidden className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-navy-700" />
+          <span aria-hidden className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-gold" />
           <span className="font-medium">{STATUS_LABELS[h.to_status]}</span>
           <span className="text-muted">
             {" "}

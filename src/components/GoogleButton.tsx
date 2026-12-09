@@ -9,7 +9,7 @@ export function GoogleButton({ next = "/dashboard/" }: { next?: string }) {
       <button
         type="button"
         onClick={() => signInWithGoogle(next)}
-        className="w-full rounded-md border border-line bg-paper px-4 py-2.5 font-medium text-ink hover:bg-cream"
+        className="w-full rounded-md border border-line bg-panel px-4 py-2.5 font-medium text-text hover:bg-panel-2"
       >
         Continue with Google
       </button>

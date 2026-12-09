@@ -76,11 +76,11 @@ function CheckoutForm({ me }: { me: Profile }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="text-2xl font-semibold text-navy-900 sm:text-3xl">Choose your package</h1>
+      <h1 className="text-2xl font-semibold text-text sm:text-3xl">Choose your package</h1>
       <p className="mt-1 text-muted">Every package includes a 30-minute phone or video consultation.</p>
 
       {sp.get("canceled") === "1" && (
-        <p role="status" className="mt-4 rounded-lg border border-gold-500 bg-gold-100 px-4 py-3 text-sm text-navy-900">
+        <p role="status" className="mt-4 rounded-lg border border-gold bg-gold/10 px-4 py-3 text-sm text-text">
           Checkout was canceled — you weren&apos;t charged. You can try again below.
         </p>
       )}
@@ -96,8 +96,8 @@ function CheckoutForm({ me }: { me: Profile }) {
               return (
                 <label
                   key={t}
-                  className={`relative block cursor-pointer rounded-xl border-2 bg-paper p-4 transition has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-gold-500 ${
-                    selected ? "border-navy-700 shadow-sm" : "border-line hover:border-navy-700/50"
+                  className={`relative block cursor-pointer rounded-xl border-2 bg-panel p-4 transition has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-gold ${
+                    selected ? "border-gold shadow-sm" : "border-line hover:border-gold/50"
                   }`}
                 >
                   <input
@@ -109,7 +109,7 @@ function CheckoutForm({ me }: { me: Profile }) {
                     className="sr-only"
                   />
                   {t === "bundle" && (
-                    <span className="absolute -top-2.5 right-4 rounded-full bg-gold-500 px-2.5 py-0.5 text-xs font-semibold text-navy-950">
+                    <span className="absolute -top-2.5 right-4 rounded-full bg-gold px-2.5 py-0.5 text-xs font-semibold text-gold-ink">
                       Best Value – Save $24
                     </span>
                   )}
@@ -118,17 +118,17 @@ function CheckoutForm({ me }: { me: Profile }) {
                       <span
                         aria-hidden
                         className={`mt-1 inline-block h-4 w-4 flex-none rounded-full border-2 ${
-                          selected ? "border-navy-700 bg-navy-700 ring-2 ring-inset ring-paper" : "border-line"
+                          selected ? "border-gold bg-gold ring-2 ring-inset ring-panel" : "border-line"
                         }`}
                       />
                       <div>
-                        <p className="font-semibold text-navy-900">{TIER_NAMES[t]}</p>
+                        <p className="font-semibold text-text">{TIER_NAMES[t]}</p>
                         <p className="mt-0.5 text-sm text-muted">{BLURB[t]}</p>
                       </div>
                     </div>
                     <div className="text-right">
                       {veteran && <p className="text-xs text-muted line-through">{usd(list)}</p>}
-                      <p className="text-lg font-semibold text-navy-900">{usd(now)}</p>
+                      <p className="text-lg font-semibold text-text">{usd(now)}</p>
                     </div>
                   </div>
                 </label>
@@ -137,13 +137,13 @@ function CheckoutForm({ me }: { me: Profile }) {
           </div>
         </fieldset>
 
-        <div className="space-y-3 rounded-xl border border-line bg-paper p-4">
+        <div className="space-y-3 rounded-xl border border-line bg-panel p-4">
           <label className="flex items-start gap-3">
             <input
               type="checkbox"
               checked={veteran}
               onChange={(e) => setVeteran(e.target.checked)}
-              className="mt-1 h-5 w-5 flex-none accent-navy-700"
+              className="mt-1 h-5 w-5 flex-none accent-gold"
             />
             <span>
               <span className="font-medium">I am a US veteran or transitioning service member.</span>
@@ -156,14 +156,14 @@ function CheckoutForm({ me }: { me: Profile }) {
               checked={ack}
               onChange={(e) => setAck(e.target.checked)}
               required
-              className="mt-1 h-5 w-5 flex-none accent-navy-700"
+              className="mt-1 h-5 w-5 flex-none accent-gold"
             />
             <span className="font-medium">I understand all sales are final and non-refundable.</span>
           </label>
         </div>
 
         {error && (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-danger">
+          <p role="alert" className="rounded-md bg-bad/10 px-3 py-2 text-sm text-bad">
             {error}
           </p>
         )}
@@ -171,7 +171,7 @@ function CheckoutForm({ me }: { me: Profile }) {
         <div>
           <button
             disabled={busy || !ack}
-            className="w-full rounded-md bg-navy-900 px-4 py-3 text-lg font-medium text-cream hover:bg-navy-700 disabled:opacity-50"
+            className="w-full rounded-md bg-gold px-4 py-3 text-lg font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-50"
           >
             {busy ? "Opening secure checkout…" : `Continue to payment — ${usd(total)}`}
           </button>

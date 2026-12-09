@@ -14,10 +14,10 @@ export function ProfileEditor() {
 function Editor({ me }: { me: Profile }) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Link href="/dashboard/" className="text-sm text-navy-700 hover:underline">
+      <Link href="/dashboard/" className="text-sm text-gold hover:underline">
         ← Back to my dashboard
       </Link>
-      <h1 className="mt-3 text-2xl font-semibold text-navy-900 sm:text-3xl">My profile</h1>
+      <h1 className="mt-3 text-2xl font-semibold text-text sm:text-3xl">My profile</h1>
       <p className="mt-1 text-muted">Only you and James can see this.</p>
       <ContactForm me={me} />
       <ServiceBackgroundForm userId={me.id} />
@@ -49,8 +49,8 @@ function ContactForm({ me }: { me: Profile }) {
   }
 
   return (
-    <form onSubmit={save} className="mt-6 space-y-4 rounded-xl border border-line bg-paper p-5">
-      <h2 className="font-semibold text-navy-900">Contact details</h2>
+    <form onSubmit={save} className="mt-6 space-y-4 rounded-xl border border-line bg-panel p-5">
+      <h2 className="font-semibold text-text">Contact details</h2>
       <TextField label="Full name" value={name} onChange={setName} required max={120} />
       <TextField
         label="Phone (for your consultation call)"
@@ -187,9 +187,9 @@ function ServiceBackgroundForm({ userId }: { userId: string }) {
   if (!loaded) return <p className="mt-6 text-muted">Loading…</p>;
 
   return (
-    <form onSubmit={save} className="mt-6 space-y-4 rounded-xl border border-line bg-paper p-5">
+    <form onSubmit={save} className="mt-6 space-y-4 rounded-xl border border-line bg-panel p-5">
       <div>
-        <h2 className="font-semibold text-navy-900">Service background</h2>
+        <h2 className="font-semibold text-text">Service background</h2>
         <p className="mt-1 text-sm text-muted">
           Optional, but it helps James translate your experience before your consultation. Share only what
           you&apos;re comfortable with — nothing classified.
@@ -220,12 +220,12 @@ function SaveRow({ saving, msg, label }: { saving: boolean; msg: { ok: boolean; 
     <div className="flex flex-wrap items-center gap-3">
       <button
         disabled={saving}
-        className="rounded-md bg-navy-900 px-4 py-2.5 font-medium text-cream hover:bg-navy-700 disabled:opacity-60"
+        className="rounded-md bg-gold px-4 py-2.5 font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-60"
       >
         {saving ? "Saving…" : label}
       </button>
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>
+        <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-good" : "text-bad"}`}>
           {msg.text}
         </p>
       )}

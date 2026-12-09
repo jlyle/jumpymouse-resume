@@ -69,13 +69,13 @@ function DashboardBody({ profile }: { profile: Profile }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       {sp.get("password") === "updated" && (
-        <p role="status" className="mb-6 rounded-md bg-green-50 px-3 py-2 text-sm text-success">
+        <p role="status" className="mb-6 rounded-md bg-good/10 px-3 py-2 text-sm text-good">
           Your password was updated.
         </p>
       )}
 
       {profile.is_admin && (
-        <p className="mb-6 rounded-lg border border-gold-500 bg-gold-100 px-4 py-3 text-sm text-navy-900">
+        <p className="mb-6 rounded-lg border border-gold bg-gold/10 px-4 py-3 text-sm text-text">
           You&apos;re the admin.{" "}
           <Link href="/admin/" className="font-semibold underline">
             Go to the admin dashboard →
@@ -83,16 +83,16 @@ function DashboardBody({ profile }: { profile: Profile }) {
           This page shows only your own packages, as a client would see them.
         </p>
       )}
-      <h1 className="text-3xl font-semibold text-navy-900">Welcome, {firstName}</h1>
+      <h1 className="text-3xl font-semibold text-text">Welcome, {firstName}</h1>
       <p className="mt-1 text-muted">This is your private space. Only you and James can see it.</p>
 
-      <section aria-labelledby="orders-h" className="mt-8 rounded-xl border border-line bg-paper p-6">
+      <section aria-labelledby="orders-h" className="mt-8 rounded-xl border border-line bg-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="orders-h" className="text-lg font-semibold text-navy-900">
+          <h2 id="orders-h" className="text-lg font-semibold text-text">
             My packages
           </h2>
           {!!orders?.length && (
-            <Link href="/checkout/" className="text-sm font-medium text-navy-700 underline">
+            <Link href="/checkout/" className="text-sm font-medium text-gold underline">
               Buy another package
             </Link>
           )}
@@ -104,7 +104,7 @@ function DashboardBody({ profile }: { profile: Profile }) {
             <p className="text-muted">You haven&apos;t purchased a package yet.</p>
             <Link
               href="/checkout/"
-              className="mt-4 inline-block rounded-md bg-gold-500 px-5 py-2.5 font-medium text-navy-950 hover:bg-gold-100"
+              className="mt-4 inline-block rounded-md bg-gold px-5 py-2.5 font-medium text-gold-ink hover:bg-gold-hover"
             >
               Choose a package
             </Link>
@@ -117,37 +117,37 @@ function DashboardBody({ profile }: { profile: Profile }) {
                 <li key={o.id}>
                   <Link
                     href={o.status === "pending_payment" ? `/checkout/?tier=${o.tier}` : `/order/?id=${o.id}`}
-                    className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-cream"
+                    className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-panel-2"
                   >
                     <div>
-                      <p className="font-medium text-navy-900">{TIER_NAMES[o.tier]}</p>
+                      <p className="font-medium text-text">{TIER_NAMES[o.tier]}</p>
                       <p className="text-sm text-muted">
                         Ordered {shortDate(o.created_at)} · {usd(o.amount_cents)}
                         {o.veteran_discount_applied && " · Veteran 10% off"}
                       </p>
                       {o.status === "pending_payment" && (
-                        <p className="mt-1 text-sm font-medium text-gold-600">
+                        <p className="mt-1 text-sm font-medium text-gold">
                           Payment not completed — tap to finish checkout
                         </p>
                       )}
                       {o.consultation_at && ["awaiting_upload", "consultation_scheduled", "in_progress"].includes(o.status) && (
-                        <p className="mt-1 text-sm text-navy-800">Consultation: {consultWhen(o.consultation_at)}</p>
+                        <p className="mt-1 text-sm text-text">Consultation: {consultWhen(o.consultation_at)}</p>
                       )}
                       {(unread.get(o.id) ?? 0) > 0 && (
-                        <p className="mt-1 text-sm font-semibold text-navy-800">
+                        <p className="mt-1 text-sm font-semibold text-text">
                           ✉ New message from James
                         </p>
                       )}
                       {delivered.has(o.id) && (o.status === "ready_for_review" || o.status === "complete") && (
-                        <p className="mt-1 text-sm font-semibold text-success">Your finished files are ready</p>
+                        <p className="mt-1 text-sm font-semibold text-good">Your finished files are ready</p>
                       )}
                       {missing.length > 0 && (
-                        <p className="mt-1 text-sm font-medium text-gold-600">Needed from you: {missing.join(" and ")}</p>
+                        <p className="mt-1 text-sm font-medium text-gold">Needed from you: {missing.join(" and ")}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-3">
                       <StatusBadge status={o.status} />
-                      <span aria-hidden className="text-navy-700">
+                      <span aria-hidden className="text-gold">
                         →
                       </span>
                     </div>
@@ -160,16 +160,16 @@ function DashboardBody({ profile }: { profile: Profile }) {
       </section>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Link href="/profile/" className="block rounded-xl border border-line bg-paper p-6 hover:border-navy-700">
-          <h2 className="font-semibold text-navy-900">My profile &amp; service background</h2>
+        <Link href="/profile/" className="block rounded-xl border border-line bg-panel p-6 hover:border-gold">
+          <h2 className="font-semibold text-text">My profile &amp; service background</h2>
           <p className="mt-1 text-sm text-muted">
             {hasBackground
               ? "Thanks — your service background is on file. Tap to review or update."
               : "Tell James about your branch, rating/MOS, and goals so he can prepare for your call."}
           </p>
         </Link>
-        <section className="rounded-xl border border-line bg-paper p-6">
-          <h2 className="font-semibold text-navy-900">Consultation</h2>
+        <section className="rounded-xl border border-line bg-panel p-6">
+          <h2 className="font-semibold text-text">Consultation</h2>
           <p className="mt-1 text-sm text-muted">
             Every package includes a 30-minute phone or video call with James. Open a package above to schedule it.
           </p>
@@ -178,7 +178,7 @@ function DashboardBody({ profile }: { profile: Profile }) {
 
       <p className="mt-8 text-sm text-muted">
         Signed in as {profile.email}.{" "}
-        <Link href="/forgot-password/" className="text-navy-700 hover:underline">
+        <Link href="/forgot-password/" className="text-gold hover:underline">
           Change password
         </Link>
       </p>

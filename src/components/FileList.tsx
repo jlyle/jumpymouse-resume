@@ -33,7 +33,7 @@ export function FileList({
   return (
     <>
       {error && (
-        <p role="alert" className="mb-2 rounded-md bg-red-50 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mb-2 rounded-md bg-bad/10 px-3 py-2 text-sm text-bad">
           {error}
         </p>
       )}
@@ -53,7 +53,7 @@ export function FileList({
               <button
                 onClick={() => run(f.id, () => downloadOrderFile(f))}
                 disabled={busyId === f.id}
-                className="rounded border border-line px-2.5 py-1 hover:bg-cream disabled:opacity-50"
+                className="rounded border border-line px-2.5 py-1 hover:bg-panel-2 disabled:opacity-50"
               >
                 Download
               </button>
@@ -63,7 +63,7 @@ export function FileList({
                     if (confirm(`Remove "${f.original_filename}"?`)) run(f.id, () => deleteOrderFile(f));
                   }}
                   disabled={busyId === f.id}
-                  className="rounded border border-line px-2.5 py-1 text-danger hover:bg-red-50 disabled:opacity-50"
+                  className="rounded border border-line px-2.5 py-1 text-bad hover:bg-bad/10 disabled:opacity-50"
                 >
                   Remove
                 </button>

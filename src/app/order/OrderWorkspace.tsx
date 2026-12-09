@@ -79,9 +79,9 @@ function Workspace({ me }: { me: Profile }) {
   if (!validId || state === "missing" || !order)
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold text-navy-900">Order not found</h1>
+        <h1 className="text-2xl font-semibold text-text">Order not found</h1>
         <p className="mt-2 text-muted">It may have been removed, or the link is incomplete.</p>
-        <Link href="/dashboard/" className="mt-6 inline-block text-navy-700 hover:underline">
+        <Link href="/dashboard/" className="mt-6 inline-block text-gold hover:underline">
           ← Back to my dashboard
         </Link>
       </div>
@@ -113,15 +113,15 @@ function Workspace({ me }: { me: Profile }) {
 
   const header = (
     <>
-      <Link href={adminView ? "/admin/" : "/dashboard/"} className="text-sm text-navy-700 hover:underline">
+      <Link href={adminView ? "/admin/" : "/dashboard/"} className="text-sm text-gold hover:underline">
         ← Back to {adminView ? "admin" : "my dashboard"}
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
           {adminView && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-gold-600">Client: {clientName}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gold">Client: {clientName}</p>
           )}
-          <h1 className="text-2xl font-semibold text-navy-900 sm:text-3xl">{TIER_NAMES[order.tier]}</h1>
+          <h1 className="text-2xl font-semibold text-text sm:text-3xl">{TIER_NAMES[order.tier]}</h1>
           <p className="mt-1 text-sm text-muted">
             Ordered {shortDate(order.created_at)} · {usd(order.amount_cents)}
             {order.veteran_discount_applied && " · Veteran 10% off"}
@@ -136,8 +136,8 @@ function Workspace({ me }: { me: Profile }) {
   );
 
   const checklist = (
-    <section aria-labelledby="checklist-h" className="mt-6 rounded-xl border border-line bg-paper p-5">
-      <h2 id="checklist-h" className="font-semibold text-navy-900">
+    <section aria-labelledby="checklist-h" className="mt-6 rounded-xl border border-line bg-panel p-5">
+      <h2 id="checklist-h" className="font-semibold text-text">
         {adminView ? "Client inputs" : "What James needs from you"}
       </h2>
       <ul className="mt-3 space-y-2">
@@ -148,7 +148,7 @@ function Workspace({ me }: { me: Profile }) {
         </Check>
       </ul>
       {complete && open && !adminView && order.status === "awaiting_upload" && (
-        <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-success">
+        <p className="mt-4 rounded-md bg-good/10 px-3 py-2 text-sm text-good">
           You&apos;re all set.{" "}
           {order.consultation_at ? "James will see you at your consultation." : "Next step: schedule your consultation below."}
         </p>
@@ -356,7 +356,7 @@ function LinkedInForm({ order, editable, onSaved }: { order: Order; editable: bo
             href={order.linkedin_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block text-sm font-medium text-navy-700 underline"
+            className="inline-block text-sm font-medium text-gold underline"
           >
             Open LinkedIn profile ↗
           </a>
@@ -372,14 +372,14 @@ function LinkedInForm({ order, editable, onSaved }: { order: Order; editable: bo
           max={6000}
         />
         {msg && (
-          <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>
+          <p role={msg.ok ? "status" : "alert"} className={`text-sm ${msg.ok ? "text-good" : "text-bad"}`}>
             {msg.text}
           </p>
         )}
         {editable && (
           <button
             disabled={saving}
-            className="rounded-md bg-navy-900 px-4 py-2.5 font-medium text-cream hover:bg-navy-700 disabled:opacity-60"
+            className="rounded-md bg-gold px-4 py-2.5 font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-60"
           >
             {saving ? "Saving…" : "Save LinkedIn details"}
           </button>
@@ -393,8 +393,8 @@ function LinkedInForm({ order, editable, onSaved }: { order: Order; editable: bo
 
 function Section({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`${id}-h`} className="mt-6 rounded-xl border border-line bg-paper p-5">
-      <h2 id={`${id}-h`} className="mb-4 font-semibold text-navy-900">
+    <section aria-labelledby={`${id}-h`} className="mt-6 rounded-xl border border-line bg-panel p-5">
+      <h2 id={`${id}-h`} className="mb-4 font-semibold text-text">
         {title}
       </h2>
       {children}
@@ -408,7 +408,7 @@ function Check({ done, optional, children }: { done: boolean; optional?: boolean
       <span
         aria-hidden
         className={`mt-0.5 inline-flex h-5 w-5 flex-none items-center justify-center rounded-full text-xs font-bold ${
-          optional ? "bg-slate-100 text-muted" : done ? "bg-success text-white" : "border-2 border-gold-500"
+          optional ? "bg-panel-2 text-muted" : done ? "bg-good text-gold-ink" : "border-2 border-gold"
         }`}
       >
         {optional ? "–" : done ? "✓" : ""}
@@ -423,9 +423,9 @@ function Check({ done, optional, children }: { done: boolean; optional?: boolean
 
 function Notice({ tone, children }: { tone: "info" | "warn" | "good"; children: React.ReactNode }) {
   const styles = {
-    info: "bg-navy-100 text-navy-900",
-    warn: "border border-gold-500 bg-gold-100 text-navy-900",
-    good: "border border-success/40 bg-green-50 text-success",
+    info: "bg-panel-2 text-text",
+    warn: "border border-gold bg-gold/10 text-text",
+    good: "border border-good/40 bg-good/10 text-good",
   };
   return (
     <p role={tone === "good" ? "status" : undefined} className={`mt-6 rounded-lg px-4 py-3 text-sm ${styles[tone]}`}>

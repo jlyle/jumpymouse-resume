@@ -49,8 +49,8 @@ function Space() {
   if (!valid || !data || data === "loading")
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold text-navy-900">Client not found</h1>
-        <Link href="/admin/" className="mt-6 inline-block text-navy-700 hover:underline">
+        <h1 className="text-2xl font-semibold text-text">Client not found</h1>
+        <Link href="/admin/" className="mt-6 inline-block text-gold hover:underline">
           ← Back to admin
         </Link>
       </div>
@@ -59,23 +59,23 @@ function Space() {
   const { p, bg, orders } = data;
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Link href="/admin/" className="text-sm text-navy-700 hover:underline">
+      <Link href="/admin/" className="text-sm text-gold hover:underline">
         ← Back to admin
       </Link>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gold-600">Client space</p>
-      <h1 className="text-2xl font-semibold text-navy-900 sm:text-3xl">{p.full_name || p.email}</h1>
+      <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gold">Client space</p>
+      <h1 className="text-2xl font-semibold text-text sm:text-3xl">{p.full_name || p.email}</h1>
       <p className="mt-1 text-sm text-muted">Joined {shortDate(p.created_at)}</p>
 
-      <section className="mt-6 rounded-xl border border-line bg-paper p-5 text-sm">
-        <h2 className="font-semibold text-navy-900">Contact</h2>
+      <section className="mt-6 rounded-xl border border-line bg-panel p-5 text-sm">
+        <h2 className="font-semibold text-text">Contact</h2>
         <p className="mt-2">
-          <a className="text-navy-700 underline" href={`mailto:${p.email}`}>
+          <a className="text-gold underline" href={`mailto:${p.email}`}>
             {p.email}
           </a>
         </p>
         <p className="mt-1">
           {p.phone ? (
-            <a className="text-navy-700 underline" href={`tel:${p.phone}`}>
+            <a className="text-gold underline" href={`tel:${p.phone}`}>
               {p.phone}
             </a>
           ) : (
@@ -85,22 +85,22 @@ function Space() {
         <p className="mt-1">Veteran / service member: {p.is_veteran ? "Yes" : "No"}</p>
       </section>
 
-      <section className="mt-6 rounded-xl border border-line bg-paper p-5">
-        <h2 className="font-semibold text-navy-900">Service background</h2>
+      <section className="mt-6 rounded-xl border border-line bg-panel p-5">
+        <h2 className="font-semibold text-text">Service background</h2>
         {bg ? <BackgroundSummary bg={bg} /> : <p className="mt-2 text-sm text-muted">Not provided yet.</p>}
       </section>
 
-      <section className="mt-6 rounded-xl border border-line bg-paper p-5">
-        <h2 className="font-semibold text-navy-900">Orders</h2>
+      <section className="mt-6 rounded-xl border border-line bg-panel p-5">
+        <h2 className="font-semibold text-text">Orders</h2>
         {!orders.length ? (
           <p className="mt-2 text-sm text-muted">No orders yet.</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
             {orders.map((o) => (
               <li key={o.id}>
-                <Link href={`/order/?id=${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-cream">
+                <Link href={`/order/?id=${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-panel-2">
                   <div>
-                    <p className="font-medium text-navy-900">{TIER_NAMES[o.tier]}</p>
+                    <p className="font-medium text-text">{TIER_NAMES[o.tier]}</p>
                     <p className="text-sm text-muted">
                       {shortDate(o.created_at)} · {usd(o.amount_cents)}
                     </p>
