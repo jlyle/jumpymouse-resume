@@ -21,9 +21,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 
 | Stage | Scope | Status |
 |---|---|---|
-| 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ **Done** |
-| 2 | Client uploads, LinkedIn form, service background intake | Next |
-| 3 | Admin client spaces, deliverables, status updates, messages | |
+| 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ Done |
+| 2 | Client uploads, LinkedIn form, service background intake | ✅ **Done** |
+| 3 | Admin client spaces, deliverables, status updates, messages | Next |
 | 4 | Stripe checkout (Edge Function), veteran 10% checkbox, no-refund acknowledgment | |
 | 5 | Cal.com consultation scheduling, email notifications | |
 | 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | |
@@ -37,6 +37,7 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 2. Open **SQL Editor → New query**. Paste and **Run** each file in `supabase/migrations/`, in name order. Each should finish with "Success. No rows returned".
    - `20261209000000_init.sql` creates the tables, privacy rules, and file storage.
    - `20261209010000_api_grants.sql` lets the website reach those tables. Supabase projects created after May 30, 2026 need this, because new tables aren't exposed to the API automatically.
+   - `20261209020000_stage2_upload_rules.sql` locks a client's uploads once work on their order starts.
 
 ### 2. Configure sign-in
 In **Authentication → URL Configuration**:
@@ -103,6 +104,23 @@ Log out and back in. An **Admin** link appears in the header.
 - Redirects after login only go to pages on this site.
 - Client dashboard and admin overview shells, which later stages fill in.
 
+## What Stage 2 adds
+
+- **Order page** (`/order/?id=…`), opened from the dashboard:
+  - A checklist of what James needs. The resume is required for every tier, and the LinkedIn URL for Tiers 2 and 3.
+  - Resume upload with automatic version numbers, plus optional supporting documents (job postings, evaluations/FITREPs, award write-ups).
+  - PDF or Word (.docx) only, 10 MB max. Word files from phones that arrive with no file type are handled.
+  - A reminder to remove Social Security numbers before uploading.
+  - Downloads use private links that expire after 60 seconds.
+  - Clients can remove their own uploads only while the order is *Awaiting Upload*. After that, files are locked (enforced in the database), and clients can still add newer versions.
+  - A LinkedIn form (Tiers 2 and 3) that accepts any pasted LinkedIn link and cleans it to `https://www.linkedin.com/in/name/`.
+  - A "Your finished files" area, which James fills in Stage 3.
+- **Profile page** (`/profile/`): name and phone, plus the optional service background (branch, rank, rating/MOS/AFSC, years, separation date, clearance, deployments, target roles and industries, location, relocation).
+- **Dashboard:** each package links to its order page and shows what's still needed.
+- **Admin page:** a "Client inputs" column (Complete / Missing …). Tap a client to open their order page with their files and LinkedIn details.
+
+**Trying it before checkout exists:** sign up a test account, then run `supabase/snippets/create_test_order.sql` in the SQL Editor (change the email first) to give it a paid order.
+
 ### Static hosting notes for later stages
 - There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
 - GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
@@ -127,7 +145,7 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 
 | Command | What it does |
 |---|---|
-| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **47 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
+| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **52 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |

@@ -188,6 +188,11 @@ select pg_temp.expect_ok($$update public.orders set linkedin_url = 'https://www.
 select pg_temp.expect_ok($$insert into public.messages (order_id, sender_id, body)
   values ('a0000000-0000-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','Looking forward to the call')$$, 'A messages James on own order');
 select pg_temp.expect_count($$select 1 from storage.objects$$, 1, 'A sees only own stored file');
+select pg_temp.expect_rows($$delete from storage.objects where name like 'bbbbbbbb-0000-0000-0000-000000000002/%'$$, 0, 'A cannot delete B''s stored file');
+select pg_temp.expect_ok($$insert into storage.objects (bucket_id, name)
+  values ('client-files','aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/supporting/oops.pdf')$$, 'A uploads a supporting file');
+select pg_temp.expect_rows($$delete from storage.objects where name = 'aaaaaaaa-0000-0000-0000-000000000001/a0000000-0000-0000-0000-00000000000a/supporting/oops.pdf'$$,
+  1, 'A can remove own upload while order is Awaiting Upload');
 reset role;
 
 \echo
@@ -205,6 +210,14 @@ select pg_temp.expect_ok($$insert into public.order_files (order_id, user_id, ki
   'bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/deliverable/Blake_Chen_Resume_v1.docx','Blake_Chen_Resume_v1.docx',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',61000,'99999999-0000-0000-0000-000000000009')$$,
   'admin delivers a finished file to B');
+reset role;
+
+\echo
+\echo '=== Once work starts, the client''s files are locked ==='
+set local role authenticated;
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.expect_rows($$delete from storage.objects where name like 'aaaaaaaa-0000-0000-0000-000000000001/%'$$, 0, 'A cannot delete stored resume after consultation is scheduled');
+select pg_temp.expect_rows($$delete from public.order_files where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'A cannot delete resume record after consultation is scheduled');
 reset role;
 
 \echo
