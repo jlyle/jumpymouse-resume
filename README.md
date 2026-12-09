@@ -34,7 +34,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 
 ### 1. Create the Supabase project
 1. Sign in at supabase.com and create a **New project** (the free plan is fine). Pick the region closest to Florida, such as East US.
-2. Open **SQL Editor → New query**. Paste the entire contents of `supabase/migrations/20261209000000_init.sql` and tap **Run**. It should finish with "Success. No rows returned".
+2. Open **SQL Editor → New query**. Paste and **Run** each file in `supabase/migrations/`, in name order. Each should finish with "Success. No rows returned".
+   - `20261209000000_init.sql` creates the tables, privacy rules, and file storage.
+   - `20261209010000_api_grants.sql` lets the website reach those tables. Supabase projects created after May 30, 2026 need this, because new tables aren't exposed to the API automatically.
 
 ### 2. Configure sign-in
 In **Authentication → URL Configuration**:

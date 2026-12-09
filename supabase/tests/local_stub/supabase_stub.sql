@@ -9,10 +9,10 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 
-grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables    to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Like Supabase projects created after May 30, 2026: NO automatic grants on
+-- new public tables. The migrations must grant access explicitly.
+revoke all on schema public from public;
+alter default privileges in schema public revoke execute on functions from public;
 
 create schema if not exists auth;
 grant usage on schema auth to anon, authenticated, service_role;

@@ -8,6 +8,8 @@ type AuthState = {
   loading: boolean;
   user: User | null;
   profile: Profile | null;
+  /** Set when the signed-in user's profile couldn't be loaded. */
+  profileError: string | null;
   refreshProfile: () => Promise<void>;
 };
 
@@ -15,6 +17,7 @@ const AuthContext = createContext<AuthState>({
   loading: true,
   user: null,
   profile: null,
+  profileError: null,
   refreshProfile: async () => {},
 });
 
@@ -22,11 +25,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(supabaseConfigured);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (u: User | null) => {
-    if (!u) return setProfile(null);
-    const { data } = await supabase().from("profiles").select("*").eq("id", u.id).single();
+    if (!u) {
+      setProfile(null);
+      setProfileError(null);
+      return;
+    }
+    const { data, error } = await supabase().from("profiles").select("*").eq("id", u.id).single();
     setProfile(data ?? null);
+    setProfileError(error ? `${error.message}${error.code ? ` (${error.code})` : ""}` : null);
   }, []);
 
   useEffect(() => {
@@ -59,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshProfile = useCallback(() => loadProfile(user), [loadProfile, user]);
 
   return (
-    <AuthContext.Provider value={{ loading, user, profile, refreshProfile }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ loading, user, profile, profileError, refreshProfile }}>{children}</AuthContext.Provider>
   );
 }
 
