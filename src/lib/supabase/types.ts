@@ -99,8 +99,9 @@ export type Database = {
           amount_cents: number;
           veteran_discount_applied: boolean;
           no_refund_ack_at: Ts;
-          stripe_checkout_session_id: string | null;
-          stripe_payment_intent_id: string | null;
+          payment_provider: "paypal" | "stripe" | "manual";
+          payment_order_id: string | null;
+          payment_capture_id: string | null;
           paid_at: Ts | null;
           linkedin_url: string | null;
           linkedin_target_roles: string | null;
@@ -121,8 +122,9 @@ export type Database = {
           discount_cents?: number;
           veteran_discount_applied?: boolean;
           status?: OrderStatus;
-          stripe_checkout_session_id?: string | null;
-          stripe_payment_intent_id?: string | null;
+          payment_provider?: "paypal" | "stripe" | "manual";
+          payment_order_id?: string | null;
+          payment_capture_id?: string | null;
           paid_at?: Ts | null;
           linkedin_url?: string | null;
         };

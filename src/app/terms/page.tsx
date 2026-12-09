@@ -35,7 +35,7 @@ export default function TermsPage() {
 
         <h2>Payment</h2>
         <p>
-          Prices are in US dollars and are charged in full at checkout through Stripe. US veterans and transitioning
+          Prices are in US dollars and are charged in full at checkout through PayPal. US veterans and transitioning
           service members may select a 10% discount at checkout. The discount is on the honor system, and by selecting it
           you confirm you are eligible.
         </p>

@@ -25,7 +25,7 @@ export default function PricingPage() {
         <div className="rounded-xl border border-line bg-panel p-5">
           <h2 className="text-lg font-bold">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-muted">
-            <li>Pay securely through Stripe.</li>
+            <li>Pay securely through PayPal.</li>
             <li>Upload your current resume (and LinkedIn URL for LinkedIn packages).</li>
             <li>Book your 30-minute consultation — phone or video.</li>
             <li>Review your finished documents and message James with any changes.</li>
@@ -35,7 +35,7 @@ export default function PricingPage() {
           <h2 className="text-lg font-bold">Good to know</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
             <li>All sales are final and non-refundable.</li>
-            <li>Card payments are handled by Stripe — we never see your card details.</li>
+            <li>Payments are handled by PayPal — we never see your card details.</li>
             <li>
               Questions first? Read the <Link href="/faq/" className="text-gold underline">FAQ</Link> or{" "}
               <Link href="/contact/" className="text-gold underline">contact James</Link>.

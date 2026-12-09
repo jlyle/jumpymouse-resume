@@ -71,7 +71,7 @@ function CheckoutForm({ me }: { me: Profile }) {
       setBusy(false);
       return setError(msg);
     }
-    window.location.assign(data.url); // Stripe's secure payment page
+    window.location.assign(data.url); // PayPal's secure payment page
   }
 
   return (
@@ -173,10 +173,10 @@ function CheckoutForm({ me }: { me: Profile }) {
             disabled={busy || !ack}
             className="w-full rounded-md bg-gold px-4 py-3 text-lg font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-50"
           >
-            {busy ? "Opening secure checkout…" : `Continue to payment — ${usd(total)}`}
+            {busy ? "Opening PayPal…" : `Continue to PayPal — ${usd(total)}`}
           </button>
           <p className="mt-2 text-center text-xs text-muted">
-            Payment is handled securely by Stripe. Jumpymouse never sees your card details.
+            You&apos;ll pay securely with PayPal — with your PayPal account, or by card where PayPal offers it. Jumpymouse never sees your card details.
           </p>
         </div>
       </form>

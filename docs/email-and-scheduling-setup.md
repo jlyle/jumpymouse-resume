@@ -14,7 +14,7 @@ Paste it into Supabase → **SQL Editor → New query** and tap **Run**. It shou
 1. Create a free account at **resend.com**.
 2. **API Keys → Create API key** (Sending access is enough). Copy the `re_…` key.
 3. In Supabase → **Edge Functions → Secrets**, add **`RESEND_API_KEY`** with that value.
-4. **Re-run the functions deploy** on github.com: **Actions → Deploy Supabase functions → Run workflow**. This needs the `SUPABASE_ACCESS_TOKEN` from the Stripe setup.
+4. **Re-run the functions deploy** on github.com: **Actions → Deploy Supabase functions → Run workflow**. This needs the `SUPABASE_ACCESS_TOKEN` from the [PayPal setup](paypal-setup.md).
 
 That's enough to **test**: Resend's test sender delivers only to the email on your Resend account, so try it with your own email first.
 

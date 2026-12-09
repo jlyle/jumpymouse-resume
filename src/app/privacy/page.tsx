@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li><strong>Supabase</strong> — accounts, database and private file storage.</li>
-          <li><strong>Stripe</strong> — card payments. We never see or store your full card details.</li>
+          <li><strong>PayPal</strong> — payments. We never see or store your card or bank details.</li>
           <li><strong>Resend</strong> — sending emails.</li>
           <li><strong>Cal.com</strong> — scheduling your consultation.</li>
           <li><strong>GitHub Pages</strong> — hosting the website itself.</li>
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
         <h2>How long we keep it</h2>
         <p>
           We keep your account and documents while your account is open so you can come back to your finished files. You
-          can delete your account at any time when no work is in progress (see below). Stripe keeps payment records as
+          can delete your account at any time when no work is in progress (see below). PayPal keeps payment records as
           required for tax and legal purposes.
         </p>
 

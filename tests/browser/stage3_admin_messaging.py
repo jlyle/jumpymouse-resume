@@ -10,7 +10,7 @@ def tok(uid): return b64({"alg":"HS256"})+"."+b64({"sub":uid,"exp":exp,"role":"a
 USERS={"alex@example.com":A,"james@example.com":J}
 def now(): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 def order(id,uid,tier,price,disc,status,paid,created,li=None):
-    return {"id":id,"user_id":uid,"tier":tier,"status":status,"list_price_cents":price,"discount_cents":disc,"amount_cents":price-disc,"veteran_discount_applied":disc>0,"no_refund_ack_at":created,"paid_at":paid,"linkedin_url":li,"linkedin_target_roles":None,"linkedin_industries":None,"linkedin_accomplishments":None,"created_at":created,"updated_at":created,"consultation_at":None,"consultation_type":None,"consultation_booking_id":None,"stripe_checkout_session_id":None,"stripe_payment_intent_id":None}
+    return {"id":id,"user_id":uid,"tier":tier,"status":status,"list_price_cents":price,"discount_cents":disc,"amount_cents":price-disc,"veteran_discount_applied":disc>0,"no_refund_ack_at":created,"paid_at":paid,"linkedin_url":li,"linkedin_target_roles":None,"linkedin_industries":None,"linkedin_accomplishments":None,"created_at":created,"updated_at":created,"consultation_at":None,"consultation_type":None,"consultation_booking_id":None,"payment_provider":"paypal","payment_order_id":None,"payment_capture_id":None}
 DB={
  "profiles":[
   {"id":A,"email":"alex@example.com","full_name":"Alex Rivera","phone":"813-555-0100","is_admin":False,"is_veteran":True,"veteran_attested_at":None,"created_at":"2026-11-20T00:00:00Z","updated_at":"x"},

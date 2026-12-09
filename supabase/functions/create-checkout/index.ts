@@ -5,13 +5,14 @@
 // 1. Confirms who the caller is (from their login token).
 // 2. Looks up the price on the server, applies the 10% veteran discount if they ticked the box.
 // 3. Creates an unpaid order recording the no-refund acknowledgment.
-// 4. Opens a Stripe Checkout page and returns its URL.
-// The order only becomes "paid" when Stripe tells the stripe-webhook function so.
+// 4. Creates a PayPal order and returns PayPal's approval page URL.
+// The order only becomes "paid" after the server captures the payment with
+// PayPal (capture-payment on return, or paypal-webhook as a backup).
 
 import { adminClient } from "../_shared/supabase-admin.ts";
 import { corsHeaders, json, SITE_URL } from "../_shared/http.ts";
-import { isTier, priceFor, VETERAN_COUPON_ID, VETERAN_DISCOUNT_PERCENT } from "../_shared/pricing.ts";
-import { stripeClient, type Stripe } from "../_shared/stripe.ts";
+import { isTier, priceFor } from "../_shared/pricing.ts";
+import { centsToValue, PayPal, paypalConfig } from "../_shared/paypal.ts";
 
 const MAX_UNPAID_PER_HOUR = 5;
 
@@ -83,44 +84,62 @@ Deno.serve(async (req) => {
       await db.from("profiles").update({ is_veteran: true, veteran_attested_at: now }).eq("id", user.id);
     }
 
-    // ---- Stripe Checkout ----
-    const stripe = stripeClient();
+    // ---- PayPal order ----
     try {
-      if (veteran) await ensureVeteranCoupon(stripe);
+      const paypal = new PayPal(paypalConfig());
       const site = SITE_URL();
-      const session = await stripe.checkout.sessions.create({
-        mode: "payment",
-        customer_email: user.email,
-        client_reference_id: order.id,
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: "usd",
-              unit_amount: price.list,
-              product_data: {
-                name: pkg.name,
-                description: "Includes a 30-minute phone/video consultation. All sales are final.",
+      const pp = await paypal.createOrder(
+        {
+          intent: "CAPTURE",
+          purchase_units: [
+            {
+              reference_id: order.id,
+              custom_id: order.id,
+              description: `Jumpymouse LLC — ${pkg.name}`.slice(0, 127),
+              soft_descriptor: "JUMPYMOUSE",
+              amount: {
+                currency_code: "USD",
+                value: centsToValue(price.amount),
+                breakdown: {
+                  item_total: { currency_code: "USD", value: centsToValue(price.list) },
+                  ...(price.discount ? { discount: { currency_code: "USD", value: centsToValue(price.discount) } } : {}),
+                },
+              },
+              items: [
+                {
+                  name: pkg.name.slice(0, 127),
+                  description: (veteran
+                    ? "Includes 30-min consultation. 10% veteran discount applied. All sales are final."
+                    : "Includes 30-min consultation. All sales are final.").slice(0, 127),
+                  quantity: "1",
+                  category: "DIGITAL_GOODS",
+                  unit_amount: { currency_code: "USD", value: centsToValue(price.list) },
+                },
+              ],
+            },
+          ],
+          payment_source: {
+            paypal: {
+              experience_context: {
+                brand_name: "Jumpymouse LLC",
+                shipping_preference: "NO_SHIPPING",
+                user_action: "PAY_NOW",
+                payment_method_preference: "IMMEDIATE_PAYMENT_REQUIRED",
+                return_url: `${site}/checkout/success/?order=${order.id}`,
+                cancel_url: `${site}/checkout/?tier=${pkg.tier}&canceled=1`,
               },
             },
           },
-        ],
-        discounts: veteran ? [{ coupon: VETERAN_COUPON_ID }] : undefined,
-        metadata: { order_id: order.id, user_id: user.id, tier: pkg.tier, veteran: String(veteran) },
-        payment_intent_data: {
-          description: `Jumpymouse LLC — ${pkg.name}`,
-          metadata: { order_id: order.id, user_id: user.id, tier: pkg.tier },
         },
-        custom_text: { submit: { message: "All sales are final. No refunds." } },
-        success_url: `${site}/checkout/success/?order=${order.id}`,
-        cancel_url: `${site}/checkout/?tier=${pkg.tier}&canceled=1`,
-        expires_at: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
-      });
+        `jm-${order.id}`,
+      );
+      const approve = pp.links?.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
+      if (!approve) throw new Error("PayPal returned no approval link");
 
-      await db.from("orders").update({ stripe_checkout_session_id: session.id }).eq("id", order.id);
-      return json(req, { url: session.url, orderId: order.id });
+      await db.from("orders").update({ payment_order_id: pp.id, payment_provider: "paypal" }).eq("id", order.id);
+      return json(req, { url: approve, orderId: order.id });
     } catch (e) {
-      // Don't leave a dangling unpaid order if Stripe refused.
+      // Don't leave a dangling unpaid order if PayPal refused.
       await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
       throw e;
     }
@@ -129,16 +148,3 @@ Deno.serve(async (req) => {
     return json(req, { error: "Checkout couldn't start. Please try again in a moment." }, 500);
   }
 });
-
-async function ensureVeteranCoupon(stripe: Stripe) {
-  try {
-    await stripe.coupons.retrieve(VETERAN_COUPON_ID);
-  } catch {
-    await stripe.coupons.create({
-      id: VETERAN_COUPON_ID,
-      percent_off: VETERAN_DISCOUNT_PERCENT,
-      duration: "once",
-      name: "Veteran / service member 10%",
-    });
-  }
-}
