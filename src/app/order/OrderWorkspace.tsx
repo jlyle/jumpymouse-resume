@@ -9,10 +9,12 @@ import { FilePicker } from "@/components/FilePicker";
 import { FileList } from "@/components/FileList";
 import { supabase } from "@/lib/supabase/client";
 import { uploadOrderFile, type OrderFile } from "@/lib/files";
+import { MessageThread } from "@/components/MessageThread";
+import { ClientPanel, StatusControl, StatusHistory } from "./AdminTools";
 import { normalizeLinkedIn } from "@/lib/linkedin";
 import { TIER_NAMES, TIER_NEEDS, isOpenForInput } from "@/lib/tiers";
 import { shortDate, usd } from "@/lib/format";
-import type { Order, Profile } from "@/lib/supabase/types";
+import type { FileKind, Order, Profile } from "@/lib/supabase/types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -94,7 +96,11 @@ function Workspace({ me }: { me: Profile }) {
   const haveLinkedIn = !!order.linkedin_url;
   const complete = (!needs.resume || haveResume) && (!needs.linkedin || haveLinkedIn);
 
-  async function upload(kind: "resume" | "supporting", list: File[]) {
+  const adminView = me.is_admin && order.user_id !== me.id;
+  const clientName = client?.full_name || client?.email || "the client";
+  const version = `${order.status}|${order.updated_at}`;
+
+  async function upload(kind: FileKind, list: File[]) {
     const errors: string[] = [];
     for (const file of list) {
       const r = await uploadOrderFile({ file, orderId: order!.id, ownerId: order!.user_id, uploaderId: me.id, kind });
@@ -104,18 +110,15 @@ function Workspace({ me }: { me: Profile }) {
     if (errors.length) alert(errors.join("\n"));
   }
 
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Link href={me.is_admin && client ? "/admin/" : "/dashboard/"} className="text-sm text-navy-700 hover:underline">
-        ← Back to {me.is_admin && client ? "admin" : "my dashboard"}
+  const header = (
+    <>
+      <Link href={adminView ? "/admin/" : "/dashboard/"} className="text-sm text-navy-700 hover:underline">
+        ← Back to {adminView ? "admin" : "my dashboard"}
       </Link>
-
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          {client && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-gold-600">
-              Client: {client.full_name || client.email}
-            </p>
+          {adminView && (
+            <p className="text-xs font-semibold uppercase tracking-wider text-gold-600">Client: {clientName}</p>
           )}
           <h1 className="text-2xl font-semibold text-navy-900 sm:text-3xl">{TIER_NAMES[order.tier]}</h1>
           <p className="mt-1 text-sm text-muted">
@@ -125,79 +128,166 @@ function Workspace({ me }: { me: Profile }) {
         </div>
         <StatusBadge status={order.status} />
       </div>
-
       {order.status === "pending_payment" && (
         <Notice tone="warn">Payment for this order hasn&apos;t completed yet, so uploads aren&apos;t open.</Notice>
       )}
+    </>
+  );
 
-      {/* Checklist */}
-      <section aria-labelledby="checklist-h" className="mt-6 rounded-xl border border-line bg-paper p-5">
-        <h2 id="checklist-h" className="font-semibold text-navy-900">
-          What James needs from you
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {needs.resume && <Check done={haveResume}>Your current resume</Check>}
-          {needs.linkedin && <Check done={haveLinkedIn}>Your LinkedIn profile URL</Check>}
-          <Check done optional>
-            Supporting documents (optional): job postings, evaluations/FITREPs, award write-ups
-          </Check>
-        </ul>
-        {complete && open && (
-          <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-success">
-            You&apos;re all set. Next step is your 30-minute consultation — scheduling opens soon, and James
-            will reach out.
-          </p>
-        )}
-      </section>
+  const checklist = (
+    <section aria-labelledby="checklist-h" className="mt-6 rounded-xl border border-line bg-paper p-5">
+      <h2 id="checklist-h" className="font-semibold text-navy-900">
+        {adminView ? "Client inputs" : "What James needs from you"}
+      </h2>
+      <ul className="mt-3 space-y-2">
+        {needs.resume && <Check done={haveResume}>{adminView ? "Resume" : "Your current resume"}</Check>}
+        {needs.linkedin && <Check done={haveLinkedIn}>{adminView ? "LinkedIn profile URL" : "Your LinkedIn profile URL"}</Check>}
+        <Check done optional>
+          Supporting documents (optional): job postings, evaluations/FITREPs, award write-ups
+        </Check>
+      </ul>
+      {complete && open && !adminView && order.status === "awaiting_upload" && (
+        <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-success">
+          You&apos;re all set. Next step is your 30-minute consultation — scheduling opens soon, and James will
+          reach out.
+        </p>
+      )}
+    </section>
+  );
 
-      <Notice tone="info">
-        <strong>Before uploading:</strong> please remove your Social Security number and any other sensitive
-        personal details (date of birth, home address if you prefer) from your documents.
-      </Notice>
-
-      {/* Resume */}
-      <Section title="Your current resume" id="resume">
+  const resumeSection = (
+    <Section title={adminView ? "Client's resume" : "Your current resume"} id="resume">
+      {!adminView && (
         <FilePicker
           label={haveResume ? "Upload a newer version" : "Choose your resume"}
           disabled={!open}
           onFiles={(f) => upload("resume", f)}
         />
-        <div className="mt-4">
-          <FileList
-            files={resumes}
-            canRemove={canRemove}
-            onChanged={load}
-            emptyText="No resume uploaded yet."
-          />
-        </div>
-      </Section>
-
-      {/* LinkedIn */}
-      {needs.linkedin && <LinkedInForm order={order} editable={open} onSaved={load} />}
-
-      {/* Supporting */}
-      <Section title="Supporting documents (optional)" id="supporting">
-        <FilePicker label="Add documents" multiple disabled={!open} onFiles={(f) => upload("supporting", f)} />
-        <div className="mt-4">
-          <FileList files={supporting} canRemove={canRemove} onChanged={load} emptyText="None added." showVersion={false} />
-        </div>
-      </Section>
-
-      {/* Deliverables */}
-      <Section title="Your finished files" id="deliverables">
+      )}
+      <div className={adminView ? "" : "mt-4"}>
         <FileList
-          files={deliverables}
-          canRemove={false}
+          files={resumes}
+          canRemove={canRemove && !adminView}
           onChanged={load}
-          emptyText="James will place your finished resume and LinkedIn content here."
+          emptyText="No resume uploaded yet."
         />
-      </Section>
+      </div>
+    </Section>
+  );
+
+  const supportingSection = (
+    <Section title="Supporting documents (optional)" id="supporting">
+      {!adminView && (
+        <FilePicker label="Add documents" multiple disabled={!open} onFiles={(f) => upload("supporting", f)} />
+      )}
+      <div className={adminView ? "" : "mt-4"}>
+        <FileList
+          files={supporting}
+          canRemove={canRemove && !adminView}
+          onChanged={load}
+          emptyText="None added."
+          showVersion={false}
+        />
+      </div>
+    </Section>
+  );
+
+  const deliverablesSection = (
+    <Section title={adminView ? "Finished files for the client" : "Your finished files"} id="deliverables">
+      {adminView && (
+        <div className="mb-4">
+          <FilePicker
+            label={deliverables.length ? "Upload a revised version" : "Upload finished files"}
+            multiple
+            onFiles={(f) => upload("deliverable", f)}
+          />
+          <p className="mt-2 text-xs text-muted">
+            Tip: when the files are ready, set the status to <strong>Ready for Review</strong> so the client knows.
+          </p>
+        </div>
+      )}
+      <FileList
+        files={deliverables}
+        canRemove={adminView}
+        onChanged={load}
+        emptyText={adminView ? "Nothing delivered yet." : "James will place your finished resume and LinkedIn content here."}
+      />
+    </Section>
+  );
+
+  const messages = (
+    <Section title={adminView ? `Messages with ${clientName}` : "Messages with James"} id="messages">
+      <MessageThread
+        orderId={order.id}
+        meId={me.id}
+        otherName={adminView ? clientName : "James"}
+        disabled={order.status === "pending_payment"}
+      />
+    </Section>
+  );
+
+  const progress = (
+    <Section title="Progress" id="progress">
+      <StatusHistory orderId={order.id} version={version} />
+    </Section>
+  );
+
+  if (adminView) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+        {header}
+        <ClientPanel userId={order.user_id} />
+        <StatusControl key={version} order={order} onChanged={load} />
+        {deliverablesSection}
+        {messages}
+        {checklist}
+        {resumeSection}
+        {needs.linkedin && <LinkedInForm order={order} editable={false} onSaved={load} />}
+        {supportingSection}
+        {progress}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      {header}
+
+      {order.status === "ready_for_review" && (
+        <Notice tone="good">
+          <strong>Your finished files are ready.</strong> Download them below, review, and message James with any
+          changes you&apos;d like.
+        </Notice>
+      )}
+      {order.status === "complete" && (
+        <Notice tone="good">
+          <strong>This order is complete.</strong> Your finished files stay available here. Thank you for your
+          service, and best of luck in your next mission.
+        </Notice>
+      )}
+      {order.status === "cancelled" && <Notice tone="warn">This order was cancelled. Message James with any questions.</Notice>}
+
+      {deliverables.length > 0 && deliverablesSection}
+      {open && checklist}
+      {messages}
+
+      {open && (
+        <Notice tone="info">
+          <strong>Before uploading:</strong> please remove your Social Security number and any other sensitive
+          personal details (date of birth, home address if you prefer) from your documents.
+        </Notice>
+      )}
+      {resumeSection}
+      {needs.linkedin && <LinkedInForm order={order} editable={open} onSaved={load} />}
+      {supportingSection}
+      {deliverables.length === 0 && deliverablesSection}
 
       {!canRemove && open && (
         <p className="mt-4 text-xs text-muted">
           Work has started, so earlier uploads are locked. You can still add newer versions.
         </p>
       )}
+      {progress}
     </div>
   );
 }
@@ -248,6 +338,16 @@ function LinkedInForm({ order, editable, onSaved }: { order: Order; editable: bo
           hint="Open your profile in the LinkedIn app → Share → Copy link, and paste it here."
           required
         />
+        {!editable && order.linkedin_url && (
+          <a
+            href={order.linkedin_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block text-sm font-medium text-navy-700 underline"
+          >
+            Open LinkedIn profile ↗
+          </a>
+        )}
         <TextArea label="Roles you're targeting" value={roles} onChange={setRoles} disabled={!editable} rows={2} max={2000} />
         <TextArea label="Industries you're interested in" value={industries} onChange={setIndustries} disabled={!editable} rows={2} max={2000} />
         <TextArea
@@ -308,13 +408,14 @@ function Check({ done, optional, children }: { done: boolean; optional?: boolean
   );
 }
 
-function Notice({ tone, children }: { tone: "info" | "warn"; children: React.ReactNode }) {
+function Notice({ tone, children }: { tone: "info" | "warn" | "good"; children: React.ReactNode }) {
+  const styles = {
+    info: "bg-navy-100 text-navy-900",
+    warn: "border border-gold-500 bg-gold-100 text-navy-900",
+    good: "border border-success/40 bg-green-50 text-success",
+  };
   return (
-    <p
-      className={`mt-6 rounded-lg px-4 py-3 text-sm ${
-        tone === "warn" ? "border border-gold-500 bg-gold-100 text-navy-900" : "bg-navy-100 text-navy-900"
-      }`}
-    >
+    <p role={tone === "good" ? "status" : undefined} className={`mt-6 rounded-lg px-4 py-3 text-sm ${styles[tone]}`}>
       {children}
     </p>
   );

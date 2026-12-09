@@ -22,9 +22,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 | Stage | Scope | Status |
 |---|---|---|
 | 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ Done |
-| 2 | Client uploads, LinkedIn form, service background intake | ✅ **Done** |
-| 3 | Admin client spaces, deliverables, status updates, messages | Next |
-| 4 | Stripe checkout (Edge Function), veteran 10% checkbox, no-refund acknowledgment | |
+| 2 | Client uploads, LinkedIn form, service background intake | ✅ Done |
+| 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ **Done** |
+| 4 | Stripe checkout (Edge Function), veteran 10% checkbox, no-refund acknowledgment | Next |
 | 5 | Cal.com consultation scheduling, email notifications | |
 | 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | |
 
@@ -121,6 +121,26 @@ Log out and back in. An **Admin** link appears in the header.
 
 **Trying it before checkout exists:** sign up a test account, then run `supabase/snippets/create_test_order.sql` in the SQL Editor (change the email first) to give it a paid order.
 
+## What Stage 3 adds
+
+- **Admin dashboard** (`/admin/`):
+  - Counts for clients, orders, active orders, and unread messages.
+  - **Orders:** search by name or email, plus "More filters" for status, package, veteran, branch, and order dates. Each card shows unread messages, veteran/branch, the consultation date, and whether the client's inputs are complete.
+  - **Clients:** every client, with veteran flag, branch, order count, and join date. Tap one to open their client space.
+  - **Revenue:** totals, veteran discounts given, average order, and breakdowns by package and by month.
+- **Client space** (`/admin/client/?id=…`): contact details (tap to email or call), service background, and all of the client's orders.
+- **Order page, as James:**
+  - Client panel with contact details and service background.
+  - Status control, blocked by the database until required inputs are in. Every change is logged in the Progress history.
+  - Upload finished files (versioned) or remove them.
+  - A message thread with the client.
+  - Read-only view of the client's uploads and LinkedIn details, with a link to open their profile.
+- **Order page, as the client:** a "Ready for Review" or "Complete" banner, finished files shown first, a message thread with James that refreshes every 30 seconds and shows "Seen", and a Progress timeline.
+- **Client dashboard:** "New message from James" and "Your finished files are ready" notes on each package.
+- The admin lands on `/admin/` after logging in. "My Dashboard" shows only the admin's own packages.
+
+Email notifications for status changes and messages come in Stage 5.
+
 ### Static hosting notes for later stages
 - There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
 - GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
@@ -145,10 +165,13 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 
 | Command | What it does |
 |---|---|
-| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **52 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
+| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **59 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |
+| `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
+
+A running manual test checklist is kept in `docs/testing-checklist.md`.
 
 ### Stage 1 review checklist (on the live site)
 - [ ] Sign up → the verification email arrives → the link logs you in to the dashboard

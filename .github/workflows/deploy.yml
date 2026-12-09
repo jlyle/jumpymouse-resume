@@ -1,5 +1,5 @@
 # Builds the site and publishes it to GitHub Pages on every push to main.
-# Before publishing, it runs the type check, lint, and the 52 database privacy tests.
+# Before publishing, it runs the type check, lint, and the 59 database privacy tests.
 #
 # One-time setup (Settings in the GitHub repo):
 #   Pages → Build and deployment → Source: "GitHub Actions"
@@ -43,7 +43,7 @@ jobs:
           npm run typecheck
           npm run lint
 
-      - name: Database privacy tests (52 checks)
+      - name: Database privacy tests (59 checks)
         run: |
           echo "$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" >> "$GITHUB_PATH"
       - run: npm run test:db

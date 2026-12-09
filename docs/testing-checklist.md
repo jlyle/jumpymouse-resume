@@ -1,0 +1,40 @@
+# Running test checklist
+
+Collected stage by stage. At the end of the build this becomes `testing.html`,
+a step-by-step page with checkboxes. Accounts used below:
+- **James**: jimlyle@gmail.com (admin)
+- **Test client**: e.g. jimlyle+test@gmail.com, given a paid order with `supabase/snippets/create_test_order.sql`
+
+## Stage 1 — Accounts & privacy
+- [ ] Sign up a new account → verification email arrives → link logs you in
+- [ ] Wrong password shows "Email or password is incorrect" and keeps the email typed
+- [ ] Forgot password → email → set new password → lands on dashboard with "password updated"
+- [ ] Signed out, opening /dashboard/ or /admin/ goes to the login page, then back after login
+- [ ] James logs in → lands on the admin dashboard
+- [ ] Test client opening /admin/ is sent back to their dashboard
+- [ ] Sign out returns to the home page
+
+## Stage 2 — Client uploads & intake
+- [ ] Test client's dashboard shows the package with "Needed from you: resume and LinkedIn URL"
+- [ ] Order page: uploading a .txt file is refused; a file over 10 MB is refused
+- [ ] Upload a PDF resume → listed as Version 1; upload again → Version 2
+- [ ] Upload a .docx from a phone → accepted
+- [ ] Download a file → it opens/downloads
+- [ ] Remove a supporting document while "Awaiting Upload" → it disappears
+- [ ] LinkedIn: "facebook.com/x" is refused; "linkedin.com/in/name?utm=…" is saved as https://www.linkedin.com/in/name/
+- [ ] Checklist turns green and shows "You're all set"
+- [ ] Profile page: save name/phone and service background; years of service 99 is refused
+- [ ] Dashboard card shows "your service background is on file"
+
+## Stage 3 — Delivery, status & messages
+- [ ] Admin dashboard: counts for clients, orders, active orders, unread messages
+- [ ] Search by name/email; More filters → status, package, veteran, branch, dates; Clear filters
+- [ ] Clients tab lists clients; tapping one opens their client space (contact, background, orders)
+- [ ] Revenue tab: totals by package and month; veteran discounts total
+- [ ] Order page as James: client panel with background; moving past "Awaiting Upload" is blocked until resume (+ LinkedIn) are in
+- [ ] Change status → appears in Progress history
+- [ ] Upload finished files → client sees them under "Your finished files" (no Remove button for the client)
+- [ ] Set "Ready for Review" → client sees the green "Your finished files are ready" banner and a dashboard note
+- [ ] Message the client → client's dashboard shows "New message from James"; opening the order marks it Seen
+- [ ] Client replies → James's admin list shows "1 new" on that order
+- [ ] James's own "My Dashboard" shows only his own packages (with a link to admin)
