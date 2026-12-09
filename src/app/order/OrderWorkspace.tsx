@@ -10,6 +10,7 @@ import { FileList } from "@/components/FileList";
 import { supabase } from "@/lib/supabase/client";
 import { uploadOrderFile, type OrderFile } from "@/lib/files";
 import { MessageThread } from "@/components/MessageThread";
+import { ConsultationCard } from "@/components/ConsultationCard";
 import { ClientPanel, StatusControl, StatusHistory } from "./AdminTools";
 import { normalizeLinkedIn } from "@/lib/linkedin";
 import { TIER_NAMES, TIER_NEEDS, isOpenForInput } from "@/lib/tiers";
@@ -148,8 +149,8 @@ function Workspace({ me }: { me: Profile }) {
       </ul>
       {complete && open && !adminView && order.status === "awaiting_upload" && (
         <p className="mt-4 rounded-md bg-green-50 px-3 py-2 text-sm text-success">
-          You&apos;re all set. Next step is your 30-minute consultation — scheduling opens soon, and James will
-          reach out.
+          You&apos;re all set.{" "}
+          {order.consultation_at ? "James will see you at your consultation." : "Next step: schedule your consultation below."}
         </p>
       )}
     </section>
@@ -226,6 +227,16 @@ function Workspace({ me }: { me: Profile }) {
     </Section>
   );
 
+  const consultation = (
+    <ConsultationCard
+      order={order}
+      adminView={adminView}
+      clientName={adminView ? clientName : me.full_name || ""}
+      clientEmail={adminView ? (client?.email ?? "") : me.email}
+      onBooked={load}
+    />
+  );
+
   const progress = (
     <Section title="Progress" id="progress">
       <StatusHistory orderId={order.id} version={version} />
@@ -238,6 +249,7 @@ function Workspace({ me }: { me: Profile }) {
         {header}
         <ClientPanel userId={order.user_id} />
         <StatusControl key={version} order={order} onChanged={load} />
+        {consultation}
         {deliverablesSection}
         {messages}
         {checklist}
@@ -269,6 +281,7 @@ function Workspace({ me }: { me: Profile }) {
 
       {deliverables.length > 0 && deliverablesSection}
       {open && checklist}
+      {order.status !== "complete" && order.status !== "cancelled" && consultation}
       {messages}
 
       {open && (

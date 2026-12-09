@@ -235,6 +235,37 @@ select pg_temp.expect_error($$insert into public.messages (order_id, sender_id, 
 reset role;
 
 \echo
+\echo '=== Email queue (Stage 5) ==='
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'order_confirmed'
+  and recipient_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 1, 'payment queues an "order confirmed" email to the client');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'admin_new_order'
+  and recipient_id = '99999999-0000-0000-0000-000000000009'$$, 2, 'each paid order queues a "new order" email to James');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'status_changed'
+  and order_id = 'a0000000-0000-0000-0000-00000000000a' and payload->>'to' = 'consultation_scheduled'$$, 1, 'status change queues an email to the client');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'message_to_admin'
+  and order_id = 'a0000000-0000-0000-0000-00000000000a'$$, 1, 'client message queues one email to James');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'message_to_client'
+  and order_id = 'a0000000-0000-0000-0000-00000000000a'$$, 1, 'James''s message queues one email to the client');
+insert into public.messages (order_id, sender_id, body)
+values ('a0000000-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'one more thing');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'message_to_admin'
+  and order_id = 'a0000000-0000-0000-0000-00000000000a'$$, 1, 'a second unread message doesn''t send a second email');
+select pg_temp.expect_count($$select 1 from public.notifications where kind = 'status_changed'
+  and order_id = 'c0000000-0000-0000-0000-00000000000c'$$, 0, 'unpaid checkout sends no email');
+select pg_temp.expect_count($$select * from public.claim_notifications(100)$$, 8, 'sender claims all 8 queued emails (2 confirmations, 2 new-order, 1 status, 3 message)');
+select pg_temp.expect_count($$select * from public.claim_notifications(100)$$, 0, 'claimed emails aren''t handed out twice');
+
+set local role authenticated;
+select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.expect_error($$select 1 from public.notifications$$, 'clients cannot read the email queue');
+select pg_temp.expect_error($$select * from public.claim_notifications(5)$$, 'clients cannot take emails from the queue');
+reset role;
+set local role authenticated;
+select pg_temp.act_as('99999999-0000-0000-0000-000000000009');
+select pg_temp.expect_error($$select 1 from public.notifications$$, 'even the admin''s browser cannot read the queue (server only)');
+reset role;
+
+\echo
 \echo '=== Audit trail ==='
 select pg_temp.expect_count($$select 1 from public.order_status_history where order_id = 'a0000000-0000-0000-0000-00000000000a'$$,
   3, 'status changes are logged (created → awaiting_upload → consultation_scheduled)');
