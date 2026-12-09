@@ -6,15 +6,14 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { StatusBadge } from "@/components/StatusBadge";
 import { supabase } from "@/lib/supabase/client";
 import { shortDate, usd } from "@/lib/format";
+import { TIER_NAMES, isOpenForInput } from "@/lib/tiers";
+import { missingInputs } from "@/lib/inputs";
 import type { Order, Profile } from "@/lib/supabase/types";
 
-const TIER_NAMES = {
-  resume: "Create/Update Resume",
-  linkedin: "Create/Update LinkedIn Profile",
-  bundle: "Resume + LinkedIn Bundle",
-} as const;
-
-type OrderRow = Pick<Order, "id" | "tier" | "status" | "amount_cents" | "veteran_discount_applied" | "created_at">;
+type OrderRow = Pick<
+  Order,
+  "id" | "tier" | "status" | "amount_cents" | "veteran_discount_applied" | "created_at" | "linkedin_url"
+>;
 
 export function Dashboard() {
   return <RequireAuth>{(profile) => <DashboardBody profile={profile} />}</RequireAuth>;
@@ -23,15 +22,25 @@ export function Dashboard() {
 function DashboardBody({ profile }: { profile: Profile }) {
   const sp = useSearchParams();
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
+  const [withResume, setWithResume] = useState<Set<string>>(new Set());
+  const [hasBackground, setHasBackground] = useState<boolean | null>(null);
 
   useEffect(() => {
-    // Row-level security guarantees this returns only this client's orders.
-    supabase()
-      .from("orders")
-      .select("id, tier, status, amount_cents, veteran_discount_applied, created_at")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => setOrders(data ?? []));
-  }, []);
+    // Row-level security guarantees these return only this client's rows.
+    const sb = supabase();
+    Promise.all([
+      sb
+        .from("orders")
+        .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url")
+        .order("created_at", { ascending: false }),
+      sb.from("order_files").select("order_id").eq("kind", "resume"),
+      sb.from("service_backgrounds").select("user_id").eq("user_id", profile.id).maybeSingle(),
+    ]).then(([o, f, bg]) => {
+      setOrders(o.data ?? []);
+      setWithResume(new Set((f.data ?? []).map((r) => r.order_id)));
+      setHasBackground(!!bg.data);
+    });
+  }, [profile.id]);
 
   const firstName = profile.full_name?.split(" ")[0] ?? "there";
 
@@ -55,31 +64,55 @@ function DashboardBody({ profile }: { profile: Profile }) {
         ) : !orders.length ? (
           <div className="mt-4 rounded-lg border border-dashed border-line p-6 text-center">
             <p className="text-muted">You haven&apos;t purchased a package yet.</p>
-            <p className="mt-1 text-sm text-muted">Package checkout opens in the payments stage.</p>
+            <p className="mt-1 text-sm text-muted">Package checkout opens soon.</p>
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-line">
-            {orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div>
-                  <p className="font-medium">{TIER_NAMES[o.tier]}</p>
-                  <p className="text-sm text-muted">
-                    Ordered {shortDate(o.created_at)} · {usd(o.amount_cents)}
-                    {o.veteran_discount_applied && " · Veteran 10% off"}
-                  </p>
-                </div>
-                <StatusBadge status={o.status} />
-              </li>
-            ))}
+            {orders.map((o) => {
+              const missing = isOpenForInput(o.status) ? missingInputs(o, withResume) : [];
+              return (
+                <li key={o.id}>
+                  <Link
+                    href={`/order/?id=${o.id}`}
+                    className="-mx-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-3 hover:bg-cream"
+                  >
+                    <div>
+                      <p className="font-medium text-navy-900">{TIER_NAMES[o.tier]}</p>
+                      <p className="text-sm text-muted">
+                        Ordered {shortDate(o.created_at)} · {usd(o.amount_cents)}
+                        {o.veteran_discount_applied && " · Veteran 10% off"}
+                      </p>
+                      {missing.length > 0 && (
+                        <p className="mt-1 text-sm font-medium text-gold-600">Needed from you: {missing.join(" and ")}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <StatusBadge status={o.status} />
+                      <span aria-hidden className="text-navy-700">
+                        →
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Placeholder title="Upload documents" note="Resume upload arrives in Stage 2." />
-        <Placeholder title="Service background" note="Military transition intake arrives in Stage 2." />
-        <Placeholder title="Consultation" note="Scheduling arrives in Stage 5." />
-        <Placeholder title="Deliverables & messages" note="Arrives in Stage 3." />
+        <Link href="/profile/" className="block rounded-xl border border-line bg-paper p-6 hover:border-navy-700">
+          <h2 className="font-semibold text-navy-900">My profile &amp; service background</h2>
+          <p className="mt-1 text-sm text-muted">
+            {hasBackground
+              ? "Thanks — your service background is on file. Tap to review or update."
+              : "Tell James about your branch, rating/MOS, and goals so he can prepare for your call."}
+          </p>
+        </Link>
+        <section className="rounded-xl border border-line bg-paper p-6">
+          <h2 className="font-semibold text-navy-900">Consultation</h2>
+          <p className="mt-1 text-sm text-muted">Online scheduling opens soon. James will reach out to set a time.</p>
+        </section>
       </div>
 
       <p className="mt-8 text-sm text-muted">
@@ -89,14 +122,5 @@ function DashboardBody({ profile }: { profile: Profile }) {
         </Link>
       </p>
     </div>
-  );
-}
-
-function Placeholder({ title, note }: { title: string; note: string }) {
-  return (
-    <section className="rounded-xl border border-line bg-paper p-6">
-      <h2 className="font-semibold text-navy-900">{title}</h2>
-      <p className="mt-1 text-sm text-muted">{note}</p>
-    </section>
   );
 }
