@@ -24,9 +24,9 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 | 1 | Data model, privacy rules, sign-up/login, protected dashboards, GitHub Pages hosting | ✅ Done |
 | 2 | Client uploads, LinkedIn form, service background intake | ✅ Done |
 | 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ Done |
-| 4 | Stripe checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ **Done** — needs [Stripe setup](docs/stripe-setup.md) |
-| 5 | Cal.com consultation scheduling, email notifications | Next |
-| 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | |
+| 4 | Stripe checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ Done — needs [Stripe setup](docs/stripe-setup.md) |
+| 5 | Cal.com consultation scheduling, email notifications | ✅ **Done** — needs [email & scheduling setup](docs/email-and-scheduling-setup.md) |
+| 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | Next |
 
 ---
 
@@ -38,6 +38,7 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
    - `20261209000000_init.sql` creates the tables, privacy rules, and file storage.
    - `20261209010000_api_grants.sql` lets the website reach those tables. Supabase projects created after May 30, 2026 need this, because new tables aren't exposed to the API automatically.
    - `20261209020000_stage2_upload_rules.sql` locks a client's uploads once work on their order starts.
+   - `20261209030000_stage5_notifications.sql` adds the email queue.
 
 ### 2. Configure sign-in
 In **Authentication → URL Configuration**:
@@ -166,6 +167,18 @@ Email notifications for status changes and messages come in Stage 5.
 
 **One-time setup: see [docs/stripe-setup.md](docs/stripe-setup.md).**
 
+## What Stage 5 adds
+
+- **Email notifications:**
+  - Database triggers queue an email in `public.notifications` for each event: payment confirmed (to the client and to James), every status change, and new messages (one email per batch).
+  - The `send-notifications` Edge Function sends them through Resend, with retries. A 10-minute pg_cron job acts as a backstop.
+  - Emails contain a link, never message text or documents.
+- **Consultation scheduling:**
+  - A "Schedule your consultation" button opens Cal.com's calendar, with the client's name, email, and order already filled in. The client chooses phone or video.
+  - The `calcom-webhook` Edge Function checks Cal.com's signature and that the booking email matches the order owner. It then records the time and moves the order to *Consultation Scheduled*, or back again if the client cancels.
+  - The time shows on the client's order and dashboard, and on James's order page and admin list.
+- **One-time setup: see [docs/email-and-scheduling-setup.md](docs/email-and-scheduling-setup.md).**
+
 ### Static hosting notes for later stages
 - There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
 - GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
@@ -190,11 +203,11 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 
 | Command | What it does |
 |---|---|
-| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **59 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
+| `npm run test:db` | Runs the migration on a throwaway PostgreSQL and runs **71 privacy checks** (client A vs. client B, privilege escalation, price tampering, upload rules, the required-inputs gate, admin and anonymous access). GitHub Actions runs it before every publish. |
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |
-| `cd supabase/functions && deno test --allow-env tests/` | Payment tests: prices, veteran discount, webhook retries and expiry, and Stripe signature checks. |
+| `cd supabase/functions && deno test --allow-env tests/` | 19 server tests: prices, the veteran discount, Stripe webhook retries/expiry/signatures, email wording, and Cal.com booking rules/signatures. |
 | `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
 
 A running manual test checklist is kept in `docs/testing-checklist.md`.

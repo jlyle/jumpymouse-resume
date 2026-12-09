@@ -8,11 +8,20 @@ import { supabase } from "@/lib/supabase/client";
 import { shortDate, usd } from "@/lib/format";
 import { TIER_NAMES, isOpenForInput } from "@/lib/tiers";
 import { missingInputs } from "@/lib/inputs";
+import { consultWhen } from "@/components/ConsultationCard";
 import type { Order, Profile } from "@/lib/supabase/types";
 
 type OrderRow = Pick<
   Order,
-  "id" | "tier" | "status" | "amount_cents" | "veteran_discount_applied" | "created_at" | "linkedin_url" | "paid_at"
+  | "id"
+  | "tier"
+  | "status"
+  | "amount_cents"
+  | "veteran_discount_applied"
+  | "created_at"
+  | "linkedin_url"
+  | "paid_at"
+  | "consultation_at"
 >;
 
 export function Dashboard() {
@@ -35,7 +44,7 @@ function DashboardBody({ profile }: { profile: Profile }) {
     Promise.all([
       sb
         .from("orders")
-        .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url, paid_at")
+        .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url, paid_at, consultation_at")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false }),
       sb.from("order_files").select("order_id, kind").eq("user_id", profile.id).in("kind", ["resume", "deliverable"]),
@@ -121,6 +130,9 @@ function DashboardBody({ profile }: { profile: Profile }) {
                           Payment not completed — tap to finish checkout
                         </p>
                       )}
+                      {o.consultation_at && ["awaiting_upload", "consultation_scheduled", "in_progress"].includes(o.status) && (
+                        <p className="mt-1 text-sm text-navy-800">Consultation: {consultWhen(o.consultation_at)}</p>
+                      )}
                       {(unread.get(o.id) ?? 0) > 0 && (
                         <p className="mt-1 text-sm font-semibold text-navy-800">
                           ✉ New message from James
@@ -158,7 +170,9 @@ function DashboardBody({ profile }: { profile: Profile }) {
         </Link>
         <section className="rounded-xl border border-line bg-paper p-6">
           <h2 className="font-semibold text-navy-900">Consultation</h2>
-          <p className="mt-1 text-sm text-muted">Online scheduling opens soon. James will reach out to set a time.</p>
+          <p className="mt-1 text-sm text-muted">
+            Every package includes a 30-minute phone or video call with James. Open a package above to schedule it.
+          </p>
         </section>
       </div>
 

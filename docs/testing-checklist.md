@@ -50,3 +50,16 @@ a step-by-step page with checkboxes. Accounts used below:
 - [ ] Admin: order appears with the correct amount; Revenue totals and veteran discounts update
 - [ ] Veteran purchase marks the client as veteran (★ on admin lists)
 - [ ] An abandoned checkout is cancelled about an hour later and disappears from the client's dashboard
+
+## Stage 5 — Emails & scheduling (after docs/email-and-scheduling-setup.md)
+- [ ] Test purchase → client gets "Order confirmed" (receipt, discount, next steps, "All sales are final"); James gets "New order"
+- [ ] Order page shows "Schedule your consultation"; the Cal.com calendar opens with name/email filled in; you can choose phone or video
+- [ ] After booking: time appears on the order page and dashboard; James sees it on the order and admin list
+- [ ] Status moves to Consultation Scheduled (if resume + LinkedIn are in); client gets "Your consultation is scheduled" with the time in ET
+- [ ] Booking before uploading documents still records the time; status stays Awaiting Upload
+- [ ] Cancel in Cal.com → time cleared, status back to Awaiting Upload, client gets "Your consultation was cancelled"
+- [ ] James sets In Progress / Ready for Review / Complete → client gets each email
+- [ ] James sends 2 messages quickly → client gets 1 "New message from James" email (no message text in it)
+- [ ] Client replies → James gets "New message from …"
+- [ ] Replying to a client email goes to James's address
+- [ ] (Custom SMTP) Sign-up and password-reset emails come from notifications@jumpymouse.com

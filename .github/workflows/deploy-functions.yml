@@ -1,4 +1,5 @@
-# Tests and deploys the Supabase Edge Functions (Stripe checkout + webhook)
+# Tests and deploys the Supabase Edge Functions (Stripe checkout + webhook,
+# email notifications, Cal.com bookings)
 # whenever they change on main. Can also be run by hand from the Actions tab.
 #
 # One-time setup: add a repository SECRET named SUPABASE_ACCESS_TOKEN
@@ -30,7 +31,7 @@ jobs:
       - name: Type check and test payment code
         working-directory: supabase/functions
         run: |
-          deno check create-checkout/index.ts stripe-webhook/index.ts
+          deno check create-checkout/index.ts stripe-webhook/index.ts send-notifications/index.ts calcom-webhook/index.ts
           deno test --allow-env tests/
 
       - uses: supabase/setup-cli@v1
@@ -45,7 +46,9 @@ jobs:
             echo "::warning::SUPABASE_ACCESS_TOKEN secret is not set — skipping deploy (tests passed)."
             exit 0
           fi
-          # Both functions check who is calling themselves: create-checkout verifies the
-          # user's login token in code; stripe-webhook verifies Stripe's signature.
-          supabase functions deploy create-checkout --project-ref "$PROJECT_REF" --no-verify-jwt
-          supabase functions deploy stripe-webhook  --project-ref "$PROJECT_REF" --no-verify-jwt
+          # Each function checks its caller itself: create-checkout verifies the user's
+          # login token; the webhooks verify Stripe's / Cal.com's signatures; and
+          # send-notifications can only send emails that are already queued.
+          for fn in create-checkout stripe-webhook send-notifications calcom-webhook; do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+          done
