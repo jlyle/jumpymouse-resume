@@ -23,7 +23,8 @@ export function RequireAuth({
 
   useEffect(() => {
     if (loading) return;
-    if (!user) router.replace(`/login/?next=${encodeURIComponent(pathname)}`);
+    // Keep the query string (e.g. /checkout/?tier=bundle) so the visitor lands back where they were.
+    if (!user) router.replace(`/login/?next=${encodeURIComponent(pathname + window.location.search)}`);
     else if (admin && profile && !profile.is_admin) router.replace("/dashboard/");
   }, [loading, user, profile, admin, router, pathname]);
 

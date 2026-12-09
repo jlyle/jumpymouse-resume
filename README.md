@@ -25,8 +25,8 @@ Browser (static site on GitHub Pages)  ──►  Supabase (accounts, database, 
 | 2 | Client uploads, LinkedIn form, service background intake | ✅ Done |
 | 3 | Admin client spaces, deliverables, status updates, messages, filters, revenue | ✅ Done |
 | 4 | Stripe checkout (Edge Functions), veteran 10% checkbox, no-refund acknowledgment | ✅ Done — needs [Stripe setup](docs/stripe-setup.md) |
-| 5 | Cal.com consultation scheduling, email notifications | ✅ **Done** — needs [email & scheduling setup](docs/email-and-scheduling-setup.md) |
-| 6 | Marketing pages (Home, Pricing, About, Resources, FAQ, Privacy, Terms) | Next |
+| 5 | Cal.com consultation scheduling, email notifications | ✅ Done — needs [email & scheduling setup](docs/email-and-scheduling-setup.md) |
+| 6 | Public pages (Home, Pricing, About, Resources, FAQ, Contact, Privacy, Terms), contact form, account deletion | ✅ **Done** |
 
 ---
 
@@ -179,6 +179,29 @@ Email notifications for status changes and messages come in Stage 5.
   - The time shows on the client's order and dashboard, and on James's order page and admin list.
 - **One-time setup: see [docs/email-and-scheduling-setup.md](docs/email-and-scheduling-setup.md).**
 
+## What Stage 6 adds
+
+- **Public pages**, all in the Perfect Roll style:
+  - **Home:** veteran banner, hero, how it works, packages, a client-stories placeholder (real stories only, with permission), common questions, and a call to action.
+  - **Pricing:** the three packages with veteran prices, what happens next, and the no-refund note.
+  - **About:** James's Navy and IT background.
+  - **Transition Resources:** official DoD TAP, SkillBridge, COOL, O*NET crosswalk, and VA links.
+  - **FAQ:** 11 questions.
+  - **Contact:** a form, described below.
+  - **Privacy Policy and Terms of Service:** these cover the no-refund policy, the honor-system veteran discount, and the service providers used.
+- **Navigation:**
+  - A ⋯ menu on every screen size. Page links sit inline in the header from laptop width up.
+  - A footer with every page.
+  - Checked for overflow from 320px phones to desktop.
+- **Contact form:** the `contact` Edge Function emails James, with replies going to the visitor. James's address is never shown on the site. A hidden field and a speed check quietly drop bots.
+- **Delete my account** (on My profile):
+  - Type DELETE to confirm. The `delete-account` Edge Function removes all of the client's files and then the account.
+  - It's blocked while an order is in progress, and for the admin.
+- **Signing in keeps your place:** a visitor who picks a package and then logs in or signs up lands back on checkout with that package selected.
+- **Sitemap:** `public/sitemap.xml`. Private pages are marked `noindex`.
+
+> The Privacy Policy and Terms are a solid starting draft written for this site. They are not legal advice, so have them reviewed before launch.
+
 ### Static hosting notes for later stages
 - There are no server routes. Pages that need an ID use a query string (`/admin/client/?id=…`), not `/admin/client/[id]`.
 - GitHub Pages can't set security headers such as no-framing. Sensitive actions should require a fresh confirmation in the page.
@@ -207,7 +230,7 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 | `npm run seed && npm run test:isolation` | Live checks through the real Supabase API, signed in as each test client, including storage uploads, listing, and signed download links. |
 | `npm run typecheck` / `npm run lint` / `npm run build` | Code checks and the static build (output goes to `out/`). |
 | `npm run preview` | Serves `out/` locally. |
-| `cd supabase/functions && deno test --allow-env tests/` | 19 server tests: prices, the veteran discount, Stripe webhook retries/expiry/signatures, email wording, and Cal.com booking rules/signatures. |
+| `cd supabase/functions && deno test --allow-env tests/` | 24 server tests: prices, the veteran discount, Stripe webhook retries/expiry/signatures, email wording, Cal.com booking rules/signatures, contact-form checks, and account-deletion rules. |
 | `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
 
 A running manual test checklist is kept in `docs/testing-checklist.md`.

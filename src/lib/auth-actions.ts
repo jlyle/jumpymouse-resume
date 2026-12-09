@@ -1,6 +1,7 @@
 "use client";
 import { supabase } from "@/lib/supabase/client";
 import { siteUrl } from "@/lib/site";
+import { safeNextPath } from "@/lib/safe-redirect";
 import type { FormState } from "@/components/form";
 
 export const MIN_PASSWORD = 10;
@@ -32,11 +33,11 @@ export async function signUp(_prev: ActionResult, form: FormData): Promise<Actio
     password,
     options: {
       data: { full_name: fullName },
-      emailRedirectTo: siteUrl("/auth/callback/?next=/dashboard/"),
+      emailRedirectTo: siteUrl(`/auth/callback/?next=${encodeURIComponent(safeNextPath(form.get("next")))}`),
     },
   });
   if (error) return { error: error.message, fields };
-  if (data.session) return { goto: "/dashboard/" }; // email confirmation turned off
+  if (data.session) return { goto: safeNextPath(form.get("next")) }; // email confirmation turned off
   return { success: "Check your email for a link to verify your account. You can close this tab." };
 }
 
