@@ -24,20 +24,32 @@ function DashboardBody({ profile }: { profile: Profile }) {
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [withResume, setWithResume] = useState<Set<string>>(new Set());
   const [hasBackground, setHasBackground] = useState<boolean | null>(null);
+  const [unread, setUnread] = useState<Map<string, number>>(new Map());
+  const [delivered, setDelivered] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    // Row-level security guarantees these return only this client's rows.
+    // Always filter to this user's own rows. Row-level security already does
+    // that for clients, but the admin can see everyone's — and this page is
+    // "my" dashboard, not the admin view.
     const sb = supabase();
     Promise.all([
       sb
         .from("orders")
         .select("id, tier, status, amount_cents, veteran_discount_applied, created_at, linkedin_url")
+        .eq("user_id", profile.id)
         .order("created_at", { ascending: false }),
-      sb.from("order_files").select("order_id").eq("kind", "resume"),
+      sb.from("order_files").select("order_id, kind").eq("user_id", profile.id).in("kind", ["resume", "deliverable"]),
       sb.from("service_backgrounds").select("user_id").eq("user_id", profile.id).maybeSingle(),
-    ]).then(([o, f, bg]) => {
+      sb.from("messages").select("order_id").is("read_at", null).neq("sender_id", profile.id),
+    ]).then(([o, f, bg, m]) => {
+      const mine = new Set((o.data ?? []).map((r) => r.id));
+      const u = new Map<string, number>();
+      for (const r of m.data ?? [])
+        if (mine.has(r.order_id)) u.set(r.order_id, (u.get(r.order_id) ?? 0) + 1);
+      setUnread(u);
+      setDelivered(new Set((f.data ?? []).filter((r) => r.kind === "deliverable").map((r) => r.order_id)));
       setOrders(o.data ?? []);
-      setWithResume(new Set((f.data ?? []).map((r) => r.order_id)));
+      setWithResume(new Set((f.data ?? []).filter((r) => r.kind === "resume").map((r) => r.order_id)));
       setHasBackground(!!bg.data);
     });
   }, [profile.id]);
@@ -52,6 +64,15 @@ function DashboardBody({ profile }: { profile: Profile }) {
         </p>
       )}
 
+      {profile.is_admin && (
+        <p className="mb-6 rounded-lg border border-gold-500 bg-gold-100 px-4 py-3 text-sm text-navy-900">
+          You&apos;re the admin.{" "}
+          <Link href="/admin/" className="font-semibold underline">
+            Go to the admin dashboard →
+          </Link>{" "}
+          This page shows only your own packages, as a client would see them.
+        </p>
+      )}
       <h1 className="text-3xl font-semibold text-navy-900">Welcome, {firstName}</h1>
       <p className="mt-1 text-muted">This is your private space. Only you and James can see it.</p>
 
@@ -82,6 +103,14 @@ function DashboardBody({ profile }: { profile: Profile }) {
                         Ordered {shortDate(o.created_at)} · {usd(o.amount_cents)}
                         {o.veteran_discount_applied && " · Veteran 10% off"}
                       </p>
+                      {(unread.get(o.id) ?? 0) > 0 && (
+                        <p className="mt-1 text-sm font-semibold text-navy-800">
+                          ✉ New message from James
+                        </p>
+                      )}
+                      {delivered.has(o.id) && (o.status === "ready_for_review" || o.status === "complete") && (
+                        <p className="mt-1 text-sm font-semibold text-success">Your finished files are ready</p>
+                      )}
                       {missing.length > 0 && (
                         <p className="mt-1 text-sm font-medium text-gold-600">Needed from you: {missing.join(" and ")}</p>
                       )}

@@ -46,13 +46,19 @@ export async function signIn(_prev: ActionResult, form: FormData): Promise<Actio
   const fields = { email };
   if (!email || !password) return { error: "Enter your email and password.", fields };
 
-  const { error } = await supabase().auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase().auth.signInWithPassword({ email, password });
   if (error) {
     if (error.code === "email_not_confirmed")
       return { error: "Please verify your email first — check your inbox for the link.", fields };
     return { error: "Email or password is incorrect.", fields }; // don't reveal whether the email exists
   }
-  return { goto: String(form.get("next") ?? "/dashboard/") };
+  const next = String(form.get("next") ?? "/dashboard/");
+  // Send the admin to the admin dashboard unless they were heading somewhere specific.
+  if (next === "/dashboard/" && data.user) {
+    const { data: p } = await supabase().from("profiles").select("is_admin").eq("id", data.user.id).maybeSingle();
+    if (p?.is_admin) return { goto: "/admin/" };
+  }
+  return { goto: next };
 }
 
 export async function signInWithGoogle(next: string) {

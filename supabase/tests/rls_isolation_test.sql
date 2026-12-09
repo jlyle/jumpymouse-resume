@@ -210,6 +210,9 @@ select pg_temp.expect_ok($$insert into public.order_files (order_id, user_id, ki
   'bbbbbbbb-0000-0000-0000-000000000002/b0000000-0000-0000-0000-00000000000b/deliverable/Blake_Chen_Resume_v1.docx','Blake_Chen_Resume_v1.docx',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',61000,'99999999-0000-0000-0000-000000000009')$$,
   'admin delivers a finished file to B');
+select pg_temp.expect_ok($$insert into public.messages (order_id, sender_id, body)
+  values ('a0000000-0000-0000-0000-00000000000a','99999999-0000-0000-0000-000000000009','Hi Alex, got your resume. Talk soon.')$$, 'admin messages A on A''s order');
+select pg_temp.expect_rows($$delete from public.order_files where kind = 'deliverable' and order_id = 'b0000000-0000-0000-0000-00000000000b'$$, 1, 'admin can remove a deliverable');
 reset role;
 
 \echo
@@ -218,6 +221,17 @@ set local role authenticated;
 select pg_temp.act_as('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.expect_rows($$delete from storage.objects where name like 'aaaaaaaa-0000-0000-0000-000000000001/%'$$, 0, 'A cannot delete stored resume after consultation is scheduled');
 select pg_temp.expect_rows($$delete from public.order_files where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'$$, 0, 'A cannot delete resume record after consultation is scheduled');
+
+\echo
+\echo '=== Messages ==='
+select pg_temp.expect_rows($$update public.messages set read_at = now()
+  where order_id = 'a0000000-0000-0000-0000-00000000000a' and sender_id <> 'aaaaaaaa-0000-0000-0000-000000000001' and read_at is null$$,
+  1, 'A marks James''s message as read');
+select pg_temp.expect_error($$update public.messages set body = 'rewritten' where order_id = 'a0000000-0000-0000-0000-00000000000a'$$, 'A cannot rewrite a message');
+select pg_temp.expect_error($$delete from public.messages where order_id = 'a0000000-0000-0000-0000-00000000000a'$$, 'A cannot delete messages');
+select pg_temp.expect_rows($$update public.messages set read_at = now() where order_id = 'b0000000-0000-0000-0000-00000000000b'$$, 0, 'A cannot touch B''s messages');
+select pg_temp.expect_error($$insert into public.messages (order_id, sender_id, body)
+  values ('a0000000-0000-0000-0000-00000000000a','99999999-0000-0000-0000-000000000009','pretending to be James')$$, 'A cannot send a message as James');
 reset role;
 
 \echo
