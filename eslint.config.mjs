@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Deno code (checked with `deno check`) and Python browser tests
+    "supabase/functions/**",
+    "tests/**",
   ]),
 ]);
 

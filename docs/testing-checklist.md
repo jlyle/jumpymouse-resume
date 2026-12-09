@@ -38,3 +38,15 @@ a step-by-step page with checkboxes. Accounts used below:
 - [ ] Message the client → client's dashboard shows "New message from James"; opening the order marks it Seen
 - [ ] Client replies → James's admin list shows "1 new" on that order
 - [ ] James's own "My Dashboard" shows only his own packages (with a link to admin)
+
+## Stage 4 — Payments (Stripe test mode, card 4242 4242 4242 4242)
+- [ ] Dashboard with no orders shows "Choose a package"
+- [ ] Checkout: bundle shows "Best Value – Save $24"; ticking the veteran box shows the 10% price with the old price crossed out
+- [ ] "Continue to payment" stays disabled until "all sales are final" is ticked
+- [ ] Stripe page shows the package, the veteran discount line (if ticked), and "All sales are final. No refunds."
+- [ ] Cancel on Stripe's page → back on checkout with "you weren't charged"; dashboard shows "Payment not completed"
+- [ ] Pay with the test card → "Payment received" → "Upload my resume" opens the order (status Awaiting Upload)
+- [ ] Stripe emails a receipt (test mode: check Stripe → Payments)
+- [ ] Admin: order appears with the correct amount; Revenue totals and veteran discounts update
+- [ ] Veteran purchase marks the client as veteran (★ on admin lists)
+- [ ] An abandoned checkout is cancelled about an hour later and disappears from the client's dashboard
