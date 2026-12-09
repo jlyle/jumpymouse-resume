@@ -233,7 +233,7 @@ For local sign-in, add `http://localhost:3000/jumpymouse-resume/**` to the local
 | `cd supabase/functions && deno test --allow-env tests/` | 24 server tests: prices, the veteran discount, Stripe webhook retries/expiry/signatures, email wording, Cal.com booking rules/signatures, contact-form checks, and account-deletion rules. |
 | `tests/browser/run.sh` | Browser tests of the auth flow, uploads, admin tools, and messaging against a simulated Supabase (needs Python Playwright). |
 
-A running manual test checklist is kept in `docs/testing-checklist.md`.
+**Manual test checklist:** https://jlyle.github.io/jumpymouse-resume/testing.html. It has 75 checks with tick boxes saved on your device. The source is `public/testing.html`.
 
 ### Stage 1 review checklist (on the live site)
 - [ ] Sign up → the verification email arrives → the link logs you in to the dashboard

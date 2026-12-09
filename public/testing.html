@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jumpymouse — Testing Checklist</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { --fg: #e8e0d4; --bg: #0f0d0b; --panel: #1a1714; --muted: #a59a8a; --line: #2e2922; --accent: #c8a252; --done: #5fbf6a; color-scheme: dark; }
+    body { font: 16px/1.6 Inter, system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; color: var(--fg); background: var(--bg); }
+    h1, h2 { font-family: Cinzel, Georgia, serif; color: var(--accent); letter-spacing: .02em; }
+    h1 { font-size: 26px; margin-bottom: 0; } h1 + p { color: var(--muted); margin-top: 4px; }
+    h2 { font-size: 18px; margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--line); }
+    a { color: var(--accent); }
+    code { font-size: 14px; background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+    ul.checks { list-style: none; padding: 0; }
+    ul.checks li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+    ul.checks label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    ul.checks input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--done); }
+    ul.checks input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--done); }
+    .progress { position: sticky; top: 0; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); z-index: 1; }
+    .progress button { float: right; font: inherit; color: var(--accent); background: none; border: 0; cursor: pointer; padding: 0; }
+    .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0; background: var(--done); transition: width .2s; }
+  </style>
+</head>
+<body>
+<main>
+<div class="progress"><span id="prog"></span><button type="button" id="reset">Clear ticks</button><div class="bar"><i id="bar"></i></div></div>
+<h1>Jumpymouse — Testing Checklist</h1>
+<p>Updated Dec 9, 2026 · James</p>
+<p>Work through each check on the live site at <a href="https://jlyle.github.io/jumpymouse-resume/">jlyle.github.io/jumpymouse-resume</a>. Ticks are saved on this device only. Accounts used below: <b>James</b> is jimlyle@gmail.com (admin), and the <b>test client</b> is a Gmail alias such as jimlyle+test@gmail.com.</p>
+<h2>Setup (do these first)</h2>
+<p>Several features only work once these are done. Tick each one as you finish it. Never paste a secret key (<code>sk_…</code>, <code>whsec_…</code>, <code>re_…</code>, <code>sbp_…</code>) into chat or GitHub. Secret keys go only into Supabase's or GitHub's secret settings.</p>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t1"> <span>Run the Stage 2 SQL in Supabase → SQL Editor: <a href="https://raw.githubusercontent.com/jlyle/jumpymouse-resume/main/supabase/migrations/20261209020000_stage2_upload_rules.sql">upload rules</a>. (Already done Dec 9.)</span></label></li>
+<li><label><input type="checkbox" data-k="t2"> <span>Run the Stage 5 SQL in Supabase → SQL Editor: <a href="https://raw.githubusercontent.com/jlyle/jumpymouse-resume/main/supabase/migrations/20261209030000_stage5_notifications.sql">email queue</a>. It ends with “Success”.</span></label></li>
+<li><label><input type="checkbox" data-k="t3"> <span>Stripe setup, steps 1–4 of the <a href="https://github.com/jlyle/jumpymouse-resume/blob/main/docs/stripe-setup.md">Stripe guide</a>: test-mode secret key in Supabase, <code>SUPABASE_ACCESS_TOKEN</code> in GitHub, and a webhook with its signing secret in Supabase.</span></label></li>
+<li><label><input type="checkbox" data-k="t4"> <span>GitHub → <b>Actions → Deploy Supabase functions → Run workflow</b> turns green, and its log does <b>not</b> say “skipping deploy”.</span></label></li>
+<li><label><input type="checkbox" data-k="t5"> <span>Email setup, part 2 of the <a href="https://github.com/jlyle/jumpymouse-resume/blob/main/docs/email-and-scheduling-setup.md">email &amp; scheduling guide</a>: Resend API key in Supabase as <code>RESEND_API_KEY</code>.</span></label></li>
+<li><label><input type="checkbox" data-k="t6"> <span>Cal.com setup, part 3 of the same guide: a 30-minute “Consultation” event with <b>Attendee Phone Number</b> and <b>Cal Video</b> as location options, a webhook, and <code>CALCOM_WEBHOOK_SECRET</code> in Supabase.</span></label></li>
+<li><label><input type="checkbox" data-k="t7"> <span>Send Claude your Cal.com link (for example <code>jumpymouse/consultation</code>) so the <b>Schedule your consultation</b> button is switched on.</span></label></li>
+<li><label><input type="checkbox" data-k="t8"> <span>Make a test client account with a Gmail alias, for example <code>jimlyle+test@gmail.com</code>. Mail to it arrives in your normal inbox.</span></label></li>
+</ul>
+<h2>Accounts and sign-in</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t9"> <span>Sign up the test client at <b>Get started</b>. A verification email arrives, and its link logs you in to the dashboard.</span></label></li>
+<li><label><input type="checkbox" data-k="t10"> <span>Log out, then log in with a wrong password. You see “Email or password is incorrect”, and the email you typed is still filled in.</span></label></li>
+<li><label><input type="checkbox" data-k="t11"> <span><b>Forgot password?</b> → an email arrives → choose a new password → you land on the dashboard with “Your password was updated”.</span></label></li>
+<li><label><input type="checkbox" data-k="t12"> <span>While logged out, open <code>…/dashboard/</code>. You're sent to the login page, and after logging in you're back on the dashboard.</span></label></li>
+<li><label><input type="checkbox" data-k="t13"> <span>Log in as James (jimlyle@gmail.com). You land on the <b>Admin dashboard</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t14"> <span>Logged in as the test client, open <code>…/admin/</code>. You're sent back to the client's own dashboard.</span></label></li>
+<li><label><input type="checkbox" data-k="t15"> <span>⋯ menu → <b>Sign out</b> returns you to the home page.</span></label></li>
+</ul>
+<h2>Public pages and look</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t16"> <span>On your phone, the ⋯ menu lists Pricing, About, FAQ, Resources and Contact, and nothing runs off the right edge of any page.</span></label></li>
+<li><label><input type="checkbox" data-k="t17"> <span>On a laptop, those links show across the header, and the page you're on is gold.</span></label></li>
+<li><label><input type="checkbox" data-k="t18"> <span>Home: the veteran banner, How it works, Packages (veteran prices $89.10 / $45.00 / $112.50), Client stories placeholder, Common questions, and <b>Create my account</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t19"> <span>About, FAQ, Privacy and Terms read correctly. Add or correct anything about yourself on About.</span></label></li>
+<li><label><input type="checkbox" data-k="t20"> <span>Resources: every link opens an official .gov / .mil site in a new tab.</span></label></li>
+<li><label><input type="checkbox" data-k="t21"> <span>Footer links reach every page.</span></label></li>
+<li><label><input type="checkbox" data-k="t22"> <span>While logged out, Pricing → <b>Choose the bundle</b> → log in (or create an account). You land on checkout with the bundle already selected.</span></label></li>
+</ul>
+<h2>Buying a package (Stripe test mode)</h2>
+<p>Use the test card <b>4242 4242 4242 4242</b>, any future expiry date, any CVC, and any ZIP.</p>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t23"> <span>Test client dashboard with no orders shows <b>Choose a package</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t24"> <span>Checkout: the bundle shows “Best Value – Save $24”. Ticking the veteran box shows 10% off, with the old price crossed out.</span></label></li>
+<li><label><input type="checkbox" data-k="t25"> <span><b>Continue to payment</b> stays disabled until “I understand all sales are final and non-refundable” is ticked.</span></label></li>
+<li><label><input type="checkbox" data-k="t26"> <span>Stripe's page shows the package, the veteran discount line (if ticked), and “All sales are final. No refunds.”</span></label></li>
+<li><label><input type="checkbox" data-k="t27"> <span>Tap back or cancel on Stripe's page. Checkout says you weren't charged, and the dashboard shows “Payment not completed — tap to finish checkout”.</span></label></li>
+<li><label><input type="checkbox" data-k="t28"> <span>Pay with the test card. You see “Payment received — thank you!”, then <b>Upload my resume</b> opens the order, with status <b>Awaiting Upload</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t29"> <span>Stripe → Payments (test mode) shows the payment and receipt.</span></label></li>
+<li><label><input type="checkbox" data-k="t30"> <span>Admin dashboard: the order appears with the right amount, and the Revenue tab totals and veteran discounts update.</span></label></li>
+<li><label><input type="checkbox" data-k="t31"> <span>A veteran purchase shows ★ Veteran on the admin lists.</span></label></li>
+<li><label><input type="checkbox" data-k="t32"> <span>An abandoned checkout disappears from the client's dashboard after about an hour.</span></label></li>
+</ul>
+<h2>Client uploads and details</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t33"> <span>The test client's dashboard shows “Needed from you: resume and LinkedIn URL” on the bundle.</span></label></li>
+<li><label><input type="checkbox" data-k="t34"> <span>Order page: uploading a .txt file is refused, and so is a PDF over 10 MB.</span></label></li>
+<li><label><input type="checkbox" data-k="t35"> <span>Upload a PDF resume. It's listed as Version 1. Upload again and it's Version 2.</span></label></li>
+<li><label><input type="checkbox" data-k="t36"> <span>From your phone, upload a Word (.docx) file. It's accepted.</span></label></li>
+<li><label><input type="checkbox" data-k="t37"> <span><b>Download</b> opens the file.</span></label></li>
+<li><label><input type="checkbox" data-k="t38"> <span>Add two supporting documents, then <b>Remove</b> one. It disappears.</span></label></li>
+<li><label><input type="checkbox" data-k="t39"> <span>LinkedIn: <code>facebook.com/x</code> is refused, and <code>linkedin.com/in/yourname?utm=x</code> is saved as <code>https://www.linkedin.com/in/yourname/</code>.</span></label></li>
+<li><label><input type="checkbox" data-k="t40"> <span>The checklist turns green and says “You're all set”.</span></label></li>
+<li><label><input type="checkbox" data-k="t41"> <span>My profile: save name, phone and service background. Years of service = 99 is refused.</span></label></li>
+<li><label><input type="checkbox" data-k="t42"> <span>Dashboard card says “your service background is on file”.</span></label></li>
+</ul>
+<h2>Consultation scheduling (Cal.com)</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t43"> <span>The order page shows <b>Schedule your consultation</b>. The calendar opens with the client's name and email filled in, and you can choose phone or video.</span></label></li>
+<li><label><input type="checkbox" data-k="t44"> <span>After booking, the time shows on the order page and dashboard. James sees it on the order and in the admin list.</span></label></li>
+<li><label><input type="checkbox" data-k="t45"> <span>The status moves to <b>Consultation Scheduled</b> (when the resume and LinkedIn URL are in), and the client gets “Your consultation is scheduled” with the time in ET.</span></label></li>
+<li><label><input type="checkbox" data-k="t46"> <span>Book on a second test order <i>before</i> uploading a resume. The time is recorded, but the status stays Awaiting Upload.</span></label></li>
+<li><label><input type="checkbox" data-k="t47"> <span>Cancel a booking in Cal.com. The time is cleared, the status goes back to Awaiting Upload, and the client gets “Your consultation was cancelled”.</span></label></li>
+</ul>
+<h2>James&#x27;s admin tools</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t48"> <span>Admin dashboard counts: clients, paid orders, active orders, unread messages.</span></label></li>
+<li><label><input type="checkbox" data-k="t49"> <span>Search by name or email, and <b>More filters</b> (status, package, veteran, branch, dates) narrow the list. <b>Clear filters</b> resets it.</span></label></li>
+<li><label><input type="checkbox" data-k="t50"> <span>Clients tab: tapping a client opens their client space (contact, background, orders).</span></label></li>
+<li><label><input type="checkbox" data-k="t51"> <span>Revenue tab: totals by package and by month, plus veteran discounts.</span></label></li>
+<li><label><input type="checkbox" data-k="t52"> <span>On an order with missing documents, moving past Awaiting Upload is refused with an explanation.</span></label></li>
+<li><label><input type="checkbox" data-k="t53"> <span>Change the status. It appears in Progress with the time.</span></label></li>
+<li><label><input type="checkbox" data-k="t54"> <span><b>Upload finished files</b>. The client sees them under “Your finished files”, with no Remove button for the client.</span></label></li>
+<li><label><input type="checkbox" data-k="t55"> <span>Set <b>Ready for Review</b>. The client sees the green “Your finished files are ready” banner and a dashboard note.</span></label></li>
+<li><label><input type="checkbox" data-k="t56"> <span>James's own <b>My Dashboard</b> shows only his own packages, with a link to the admin dashboard.</span></label></li>
+</ul>
+<h2>Messages</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t57"> <span>James sends two messages quickly. The client gets <b>one</b> “New message from James” email, with no message text in it.</span></label></li>
+<li><label><input type="checkbox" data-k="t58"> <span>The client's dashboard shows “✉ New message from James”. Opening the order marks it <b>Seen</b>.</span></label></li>
+<li><label><input type="checkbox" data-k="t59"> <span>The client replies. James's admin list shows “1 new” on that order, and James gets a “New message from …” email.</span></label></li>
+<li><label><input type="checkbox" data-k="t60"> <span>An open message thread picks up new messages within about 30 seconds without refreshing.</span></label></li>
+</ul>
+<h2>Emails</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t61"> <span>After a test purchase, the client gets “Order confirmed” (receipt, veteran discount, next steps, “All sales are final and non-refundable”), and James gets “New order”.</span></label></li>
+<li><label><input type="checkbox" data-k="t62"> <span>James sets In Progress, Ready for Review, then Complete. The client gets an email for each.</span></label></li>
+<li><label><input type="checkbox" data-k="t63"> <span>Emails have the dark header with the gold “Jumpymouse” and a gold button that opens the right order.</span></label></li>
+<li><label><input type="checkbox" data-k="t64"> <span>Replying to a client email goes to James's address.</span></label></li>
+<li><label><input type="checkbox" data-k="t65"> <span>Optional: with Resend SMTP set up, sign-up and password emails come from <code>notifications@jumpymouse.com</code>.</span></label></li>
+</ul>
+<h2>Contact form and account deletion</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t66"> <span>Contact: a too-short message is refused. A real message shows “Thanks — your message is on its way”.</span></label></li>
+<li><label><input type="checkbox" data-k="t67"> <span>James receives the contact email, and <b>Reply</b> goes to the visitor's address.</span></label></li>
+<li><label><input type="checkbox" data-k="t68"> <span>While logged in, Contact is pre-filled with your name and email, and points clients to the order message thread.</span></label></li>
+<li><label><input type="checkbox" data-k="t69"> <span>My profile → <b>Delete my account</b>: the button stays disabled until you type DELETE.</span></label></li>
+<li><label><input type="checkbox" data-k="t70"> <span>With an order in progress, deletion is refused with an explanation.</span></label></li>
+<li><label><input type="checkbox" data-k="t71"> <span>With no active orders, deleting signs you out and shows “Your account and files have been deleted”. Logging in with that account no longer works.</span></label></li>
+<li><label><input type="checkbox" data-k="t72"> <span>James's own profile has no delete option.</span></label></li>
+</ul>
+<h2>Privacy checks (two accounts)</h2>
+<ul class="checks">
+<li><label><input type="checkbox" data-k="t73"> <span>Make a second test client (for example <code>jimlyle+test2@gmail.com</code>). It sees only its own empty dashboard.</span></label></li>
+<li><label><input type="checkbox" data-k="t74"> <span>Copy the address of the first client's order page, then open it while logged in as the second client. You see “Order not found”.</span></label></li>
+<li><label><input type="checkbox" data-k="t75"> <span>The second client opening <code>…/admin/</code> or <code>…/admin/client/?id=…</code> is sent back to their dashboard.</span></label></li>
+</ul>
+<h2>When something doesn't work</h2>
+<ol>
+<li>Write down which check failed and what you did, step by step.</li>
+<li>Take a screenshot of what you saw.</li>
+<li>Send both to Claude in the Jumpymouse chat.</li>
+</ol>
+<p><a href="./">← Back to Jumpymouse</a></p>
+</main>
+<script>
+  // Ticks are remembered on this device only.
+  (function () {
+    const KEY = "jm-testing-checklist";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+    const boxes = [...document.querySelectorAll("input[data-k]")];
+    const prog = document.getElementById("prog");
+    const bar = document.getElementById("bar");
+    const show = () => {
+      const done = boxes.filter((b) => b.checked).length;
+      prog.textContent = `${done} of ${boxes.length} checks done (saved on this device)`;
+      bar.style.width = `${Math.round((done / boxes.length) * 100)}%`;
+    };
+    boxes.forEach((b) => {
+      b.checked = !!saved[b.dataset.k];
+      b.addEventListener("change", () => { saved[b.dataset.k] = b.checked || undefined; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} show(); });
+    });
+    document.getElementById("reset").onclick = () => { if (!confirm("Clear all ticks?")) return; saved = {}; try { localStorage.removeItem(KEY); } catch (e) {} boxes.forEach((b) => (b.checked = false)); show(); };
+    show();
+  })();
+</script>
+</body>
+</html>

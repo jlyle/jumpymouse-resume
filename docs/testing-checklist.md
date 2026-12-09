@@ -1,5 +1,7 @@
 # Running test checklist
 
+> **Superseded by the live checklist:** https://jlyle.github.io/jumpymouse-resume/testing.html (source: `public/testing.html`). This file is the raw notes it was built from.
+
 Collected stage by stage. At the end of the build this becomes `testing.html`,
 a step-by-step page with checkboxes. Accounts used below:
 - **James**: jimlyle@gmail.com (admin)
