@@ -28,7 +28,7 @@ export function LoginForm() {
     <>
       <RedirectIfSignedIn to={next} />
       {linkError && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mb-4 rounded-md bg-bad/10 px-3 py-2 text-sm text-bad">
           {linkError}
         </p>
       )}
@@ -39,7 +39,7 @@ export function LoginForm() {
         <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={state?.fields?.email} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
         <div className="text-right text-sm">
-          <Link href="/forgot-password/" className="text-navy-700 underline-offset-2 hover:underline">
+          <Link href="/forgot-password/" className="text-gold underline-offset-2 hover:underline">
             Forgot password?
           </Link>
         </div>

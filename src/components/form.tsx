@@ -33,7 +33,7 @@ export function Field({
   const hintId = hint ? `${name}-hint` : undefined;
   return (
     <div>
-      <label htmlFor={name} className="block text-sm font-medium text-ink">
+      <label htmlFor={name} className="block text-sm font-medium text-text">
         {label}
       </label>
       <input
@@ -45,7 +45,7 @@ export function Field({
         minLength={minLength}
         defaultValue={defaultValue}
         aria-describedby={hintId}
-        className="mt-1 block w-full rounded-md border border-line bg-paper px-3 py-2 text-ink shadow-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-700/30"
+        className="mt-1 block w-full min-h-11 rounded-lg border border-line bg-panel-2 px-3 py-2 text-text focus:border-gold focus:outline-2 focus:outline-gold"
       />
       {hint && (
         <p id={hintId} className="mt-1 text-xs text-muted">
@@ -62,7 +62,7 @@ export function SubmitButton({ children, pendingText }: { children: React.ReactN
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-md bg-navy-900 px-4 py-2.5 font-medium text-cream hover:bg-navy-700 disabled:opacity-60"
+      className="w-full rounded-md bg-gold px-4 py-2.5 font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-60"
     >
       {pending ? (pendingText ?? "Please wait…") : children}
     </button>
@@ -76,7 +76,7 @@ export function FormMessage({ state }: { state: FormState }) {
     <p
       role={isError ? "alert" : "status"}
       className={`rounded-md px-3 py-2 text-sm ${
-        isError ? "bg-red-50 text-danger" : "bg-green-50 text-success"
+        isError ? "bg-bad/10 text-bad" : "bg-good/10 text-good"
       }`}
     >
       {state.error ?? state.success}

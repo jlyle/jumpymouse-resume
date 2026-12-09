@@ -44,8 +44,8 @@ function AdminBody({ me }: { me: Profile }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold-600">Admin</p>
-      <h1 className="text-3xl font-semibold text-navy-900">Jumpymouse dashboard</h1>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gold">Admin</p>
+      <h1 className="text-3xl font-bold text-gold">Admin dashboard</h1>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Clients" value={data.clients.length} />
@@ -54,15 +54,17 @@ function AdminBody({ me }: { me: Profile }) {
         <Stat label="Unread messages" value={unreadTotal} highlight={unreadTotal > 0} />
       </div>
 
-      <div role="tablist" aria-label="Admin sections" className="mt-8 flex gap-1 border-b border-line">
+      <div role="tablist" aria-label="Admin sections" className="mt-8 grid grid-cols-3 gap-2 sm:flex sm:gap-2">
         {(["orders", "clients", "revenue"] as Tab[]).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize ${
-              tab === t ? "border-gold-500 text-navy-900" : "border-transparent text-muted hover:text-navy-900"
+            className={`min-h-11 rounded-lg border px-4 font-semibold capitalize transition ${
+              tab === t
+                ? "border-gold bg-panel-2 text-text"
+                : "border-line bg-transparent text-muted hover:text-text"
             }`}
           >
             {t}
@@ -116,18 +118,18 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
 
   return (
     <>
-      <div className="rounded-xl border border-line bg-paper p-4">
+      <div className="rounded-xl border border-line bg-panel p-4">
         <Filter label="Search name or email">
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             type="search"
             placeholder="e.g. Rivera or gmail.com"
-            className="w-full rounded-md border border-line px-3 py-2"
+            className="min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2"
           />
         </Filter>
         <details className="mt-3 group">
-          <summary className="cursor-pointer text-sm font-medium text-navy-700">
+          <summary className="cursor-pointer text-sm font-medium text-gold">
             More filters{activeCount > 0 ? ` (${activeCount} on)` : ""}
           </summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -144,14 +146,14 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
               <Select value={branch} onChange={setBranch} options={Object.entries(BRANCH_LABELS)} />
             </Filter>
             <Filter label="Ordered from">
-              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-full rounded-md border border-line px-3 py-2" />
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2" />
             </Filter>
             <Filter label="Ordered to">
-              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-full rounded-md border border-line px-3 py-2" />
+              <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2" />
             </Filter>
           </div>
           <label className="mt-3 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={showUnpaid} onChange={(e) => setShowUnpaid(e.target.checked)} className="h-4 w-4 accent-navy-700" />
+            <input type="checkbox" checked={showUnpaid} onChange={(e) => setShowUnpaid(e.target.checked)} className="h-4 w-4 accent-gold" />
             Include unfinished checkouts (never paid)
           </label>
         </details>
@@ -166,7 +168,7 @@ function OrdersTab({ data, nameById }: { data: AdminData; nameById: Map<string, 
               setFrom("");
               setTo("");
             }}
-            className="mt-3 text-sm text-navy-700 underline"
+            className="mt-3 text-sm text-gold underline"
           >
             Clear filters
           </button>
@@ -195,14 +197,14 @@ function OrderCard({ o, data, name, veteran }: { o: AdminOrder; data: AdminData;
     <li>
       <Link
         href={`/order/?id=${o.id}`}
-        className="block rounded-xl border border-line bg-paper p-4 hover:border-navy-700"
+        className="block rounded-xl border border-line bg-panel p-4 hover:border-gold"
       >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="font-semibold text-navy-900">
+            <p className="font-semibold text-text">
               {name}
               {unread > 0 && (
-                <span className="ml-2 rounded-full bg-gold-500 px-2 py-0.5 text-xs font-semibold text-navy-950">
+                <span className="ml-2 rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-gold-ink">
                   {unread} new
                 </span>
               )}
@@ -219,9 +221,9 @@ function OrderCard({ o, data, name, veteran }: { o: AdminOrder; data: AdminData;
           {o.consultation_at && <span>Consultation {shortDate(o.consultation_at)}</span>}
           {isOpenForInput(o.status) &&
             (missing.length ? (
-              <span className="text-gold-600">Missing {missing.join(", ")}</span>
+              <span className="text-gold">Missing {missing.join(", ")}</span>
             ) : (
-              <span className="text-success">Inputs complete</span>
+              <span className="text-good">Inputs complete</span>
             ))}
         </div>
       </Link>
@@ -246,16 +248,16 @@ function ClientsTab({ data }: { data: AdminData }) {
         type="search"
         aria-label="Search clients"
         placeholder="Search name or email"
-        className="w-full rounded-md border border-line bg-paper px-3 py-2"
+        className="min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2"
       />
-      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-paper">
+      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-panel">
         {rows.map((c) => {
           const branch = data.branchByUser.get(c.id);
           return (
             <li key={c.id}>
-              <Link href={`/admin/client/?id=${c.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-cream">
+              <Link href={`/admin/client/?id=${c.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-panel-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-navy-900">{c.full_name || c.email}</p>
+                  <p className="font-medium text-text">{c.full_name || c.email}</p>
                   <p className="truncate text-sm text-muted">{c.email}</p>
                 </div>
                 <div className="flex flex-wrap gap-x-3 text-xs text-muted">
@@ -312,8 +314,8 @@ function RevenueTab({ orders }: { orders: AdminOrder[] }) {
         <Money label="Average order" cents={paid.length ? Math.round(total / paid.length) : 0} />
       </div>
 
-      <h2 className="mt-8 font-semibold text-navy-900">By package</h2>
-      <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-paper">
+      <h2 className="mt-8 font-semibold text-text">By package</h2>
+      <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-panel">
         {byTier.map(({ t, n, sum }) => (
           <li key={t} className="flex justify-between px-4 py-3 text-sm">
             <span>
@@ -324,13 +326,13 @@ function RevenueTab({ orders }: { orders: AdminOrder[] }) {
         ))}
       </ul>
 
-      <h2 className="mt-8 font-semibold text-navy-900">By month</h2>
+      <h2 className="mt-8 font-semibold text-text">By month</h2>
       {!keys.length ? (
         <p className="mt-2 text-sm text-muted">No paid orders yet.</p>
       ) : (
-        <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-paper">
+        <div className="mt-2 overflow-x-auto rounded-xl border border-line bg-panel">
           <table className="w-full min-w-[34rem] text-left text-sm">
-            <thead className="border-b border-line bg-cream text-muted">
+            <thead className="border-b border-line bg-panel-2 text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">Month</th>
                 <th className="px-4 py-2 text-right font-medium">Resume</th>
@@ -367,18 +369,18 @@ function RevenueTab({ orders }: { orders: AdminOrder[] }) {
 
 function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (
-    <div className={`rounded-xl border bg-paper p-4 ${highlight ? "border-gold-500" : "border-line"}`}>
+    <div className={`rounded-xl border bg-panel p-4 ${highlight ? "border-gold" : "border-line"}`}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-navy-900">{value}</p>
+      <p className="mt-1 text-2xl font-semibold text-text">{value}</p>
     </div>
   );
 }
 
 function Money({ label, cents }: { label: string; cents: number }) {
   return (
-    <div className="rounded-xl border border-line bg-paper p-4">
+    <div className="rounded-xl border border-line bg-panel p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-navy-900">{usd(cents)}</p>
+      <p className="mt-1 text-2xl font-semibold text-text">{usd(cents)}</p>
     </div>
   );
 }
@@ -394,7 +396,7 @@ function Filter({ label, className = "", children }: { label: string; className?
 
 function Select({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-md border border-line bg-paper px-3 py-2">
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 w-full rounded-lg border border-line bg-panel-2 px-3 py-2">
       <option value="">All</option>
       {options.map(([v, l]) => (
         <option key={v} value={v}>

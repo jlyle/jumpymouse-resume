@@ -128,14 +128,16 @@ function email(subject: string, greeting: string, lines: string[], cta: string, 
     .split(/\n{2,}/)
     .map((block) => `<p style="margin:0 0 14px">${escapeHtml(block).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  const html = `<!doctype html><html><body style="margin:0;background:#faf8f3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e293b">
+  // Same look as the website: near-black header with the gold "Jumpymouse" wordmark,
+  // gold button. The body stays light so it reads well in every email app.
+  const html = `<!doctype html><html><body style="margin:0;background:#0f0d0b;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1e1a14">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e0d8;border-radius:12px">
-<tr><td style="background:#102240;color:#faf8f3;padding:16px 24px;border-radius:12px 12px 0 0;font-size:18px;font-weight:600">Jumpymouse <span style="color:#c19a45">LLC</span></td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#faf7f0;border:1px solid #3a322a;border-radius:10px">
+<tr><td style="background:#1a1714;padding:16px 24px;border-radius:10px 10px 0 0;border-bottom:1px solid #3a322a;font-family:Cinzel,Georgia,'Times New Roman',serif;font-size:22px;font-weight:700;letter-spacing:.03em;color:#c8a252">Jumpymouse</td></tr>
 <tr><td style="padding:24px;font-size:15px;line-height:1.55">
 <p style="margin:0 0 14px">${escapeHtml(greeting)}</p>${paras}
-<p style="margin:22px 0"><a href="${escapeHtml(url)}" style="background:#102240;color:#faf8f3;text-decoration:none;padding:12px 20px;border-radius:6px;display:inline-block;font-weight:600">${escapeHtml(cta)}</a></p>
-<p style="margin:0;color:#475569;font-size:13px">— James Lyle, Jumpymouse LLC<br>Proud veteran-owned business</p>
+<p style="margin:22px 0"><a href="${escapeHtml(url)}" style="background:#c8a252;color:#1a1408;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:700">${escapeHtml(cta)}</a></p>
+<p style="margin:0;color:#5c5346;font-size:13px">— James Lyle, Jumpymouse LLC<br>Proud veteran-owned business</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };
 }

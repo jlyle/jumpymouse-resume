@@ -1,32 +1,49 @@
 @import "tailwindcss";
 
-/* Jumpymouse LLC palette — navy / warm white / slate / muted gold.
-   All text pairings meet WCAG AA contrast. */
+/* Jumpymouse look & feel — matches the Perfect Roll (D2R gear) site:
+   near-black background, warm dark panels, antique-gold accent,
+   Cinzel headings, Inter body text. Text pairings meet WCAG AA. */
 @theme inline {
-  --color-navy-950: #0b1628;
-  --color-navy-900: #102240;
-  --color-navy-800: #17305a;
-  --color-navy-700: #1f3f73;
-  --color-navy-100: #e3e9f3;
-  --color-cream: #faf8f3;
-  --color-paper: #ffffff;
-  --color-ink: #1e293b;      /* slate-800 */
-  --color-muted: #475569;    /* slate-600 */
-  --color-line: #e2e0d8;
-  --color-gold-600: #a27b2c;
-  --color-gold-500: #c19a45;
-  --color-gold-100: #f6eedb;
-  --color-danger: #b42318;
-  --color-success: #1e7a46;
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-bg: #0f0d0b;
+  --color-panel: #1a1714;
+  --color-panel-2: #221e1a;
+  --color-line: #3a322a;
+  --color-text: #e8e0d4;
+  --color-muted: #a59a8a;
+  --color-gold: #c8a252;
+  --color-gold-hover: #d8b466;
+  --color-gold-ink: #1a1408;
+  --color-good: #5fbf6a;
+  --color-warn: #e0a040;
+  --color-bad: #e06a5a;
+  --color-info: #7aa2ff;
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: Cinzel, Georgia, serif;
+}
+
+html {
+  color-scheme: dark; /* dark date pickers, dropdowns and scrollbars */
 }
 
 body {
-  background: var(--color-cream);
-  color: var(--color-ink);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-gold-500);
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(200 162 82 / 0.35);
 }

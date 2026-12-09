@@ -84,14 +84,14 @@ export function ConsultationCard({
     new URLSearchParams({ name: clientName, email: clientEmail, "metadata[orderId]": order.id }).toString();
 
   return (
-    <section aria-labelledby="consult-h" className="mt-6 rounded-xl border border-line bg-paper p-5">
-      <h2 id="consult-h" className="font-semibold text-navy-900">
+    <section aria-labelledby="consult-h" className="mt-6 rounded-xl border border-line bg-panel p-5">
+      <h2 id="consult-h" className="font-semibold text-text">
         30-minute consultation
       </h2>
 
       {order.consultation_at ? (
         <div className="mt-3">
-          <p className="text-lg font-semibold text-navy-900">{consultWhen(order.consultation_at)}</p>
+          <p className="text-lg font-semibold text-text">{consultWhen(order.consultation_at)}</p>
           <p className="text-sm text-muted">{how} with James</p>
           {!adminView && (
             <p className="mt-2 text-sm text-muted">
@@ -111,7 +111,7 @@ export function ConsultationCard({
             type="button"
             data-cal-link={CAL_LINK}
             data-cal-config={config}
-            className="mt-3 w-full rounded-md bg-gold-500 px-4 py-3 font-semibold text-navy-950 hover:bg-gold-100 sm:w-auto"
+            className="mt-3 w-full rounded-md bg-gold px-4 py-3 font-semibold text-gold-ink hover:bg-gold-hover sm:w-auto"
           >
             Schedule your consultation
           </button>

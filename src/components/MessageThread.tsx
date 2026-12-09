@@ -98,12 +98,12 @@ export function MessageThread({
               <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${
-                    mine ? "rounded-br-sm bg-navy-900 text-cream" : "rounded-bl-sm border border-line bg-cream text-ink"
+                    mine ? "rounded-br-sm bg-gold text-gold-ink" : "rounded-bl-sm border border-line bg-panel-2 text-text"
                   }`}
                 >
                   <p className="sr-only">{mine ? "You" : otherName} wrote:</p>
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-1 text-[11px] ${mine ? "text-cream/70" : "text-muted"}`}>
+                  <p className={`mt-1 text-[11px] ${mine ? "text-gold-ink/70" : "text-muted"}`}>
                     {mine ? "You" : otherName} · {when(m.created_at)}
                     {mine && m.read_at && " · Seen"}
                   </p>
@@ -127,16 +127,16 @@ export function MessageThread({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={`Write to ${otherName}…`}
-            className="block w-full rounded-md border border-line bg-paper px-3 py-2 shadow-sm focus:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-700/30"
+            className="block w-full min-h-11 rounded-lg border border-line bg-panel-2 px-3 py-2 focus:border-gold focus:outline-2 focus:outline-gold"
           />
           {error && (
-            <p role="alert" className="mt-2 text-sm text-danger">
+            <p role="alert" className="mt-2 text-sm text-bad">
               {error}
             </p>
           )}
           <button
             disabled={sending || !draft.trim()}
-            className="mt-2 rounded-md bg-navy-900 px-4 py-2.5 font-medium text-cream hover:bg-navy-700 disabled:opacity-50"
+            className="mt-2 rounded-md bg-gold px-4 py-2.5 font-medium text-gold-ink hover:bg-gold-hover disabled:opacity-50"
           >
             {sending ? "Sending…" : "Send message"}
           </button>

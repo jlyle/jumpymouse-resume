@@ -31,7 +31,7 @@ export function RequireAuth({
   if (!loading && user && profileError) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
-        <p role="alert" className="rounded-lg border border-danger bg-red-50 p-4 text-danger">
+        <p role="alert" className="rounded-lg border border-bad bg-bad/10 p-4 text-bad">
           We couldn&apos;t load your account. Please try again in a moment. If it keeps happening,
           contact James and mention: <code className="break-all">{profileError}</code>
         </p>
@@ -51,7 +51,7 @@ export function RequireAuth({
 export function NotConfigured() {
   return (
     <div className="mx-auto max-w-xl px-4 py-16">
-      <p role="alert" className="rounded-lg border border-gold-500 bg-gold-100 p-4 text-navy-900">
+      <p role="alert" className="rounded-lg border border-gold bg-gold/10 p-4 text-text">
         Accounts aren&apos;t switched on yet. The site owner needs to connect the Supabase project (see
         README → &quot;Connect Supabase&quot;).
       </p>

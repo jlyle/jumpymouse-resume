@@ -46,10 +46,10 @@ export function FilePicker({
       <label
         htmlFor={id}
         aria-disabled={off}
-        className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-5 text-center font-medium transition peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-gold-500 ${
+        className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-5 text-center font-medium transition peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-gold ${
           off
             ? "cursor-not-allowed border-line text-muted"
-            : "border-navy-700/40 text-navy-800 hover:border-navy-700 hover:bg-navy-100/40"
+            : "border-gold/40 text-text hover:border-gold hover:bg-panel-2"
         }`}
       >
         {busy ? "Uploading…" : label}
