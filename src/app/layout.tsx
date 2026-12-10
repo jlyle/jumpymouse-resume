@@ -6,6 +6,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AuthProvider } from "@/components/AuthProvider";
+import { ConstructionBanner } from "@/components/ConstructionBanner";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <ConstructionBanner />
         <AuthProvider>
           <SiteHeader />
           <main id="main" className="flex-1">
